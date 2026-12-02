@@ -1770,9 +1770,9 @@ export default function Planning() {
           <Download size={12} strokeWidth={2.5} />
         </button>
       </div>
-      {/* Notes: a dropdown at the top of Today, on its own light shade, with a free
-          notes column for each business. Open or shut stays as left after a refresh. */}
-      <div
+      {/* The Notes row at the top of Today is set aside now that each dropdown has its own
+          notes on the right. Its text stays saved. */}
+      {false && <div
         onClick={() => setNotesOpen(!notesOpen)}
         title={notesOpen ? "Close" : "Open"}
         className="flex min-h-[20px] cursor-pointer select-none items-start border-t border-black px-2 pt-[3px] pb-[2px] hover:brightness-[0.98]"
@@ -1780,8 +1780,8 @@ export default function Planning() {
       >
         {/* Styled exactly like the Master, Silx and other lines under it: the whole line is the toggle. */}
         <span style={{ color: MEETING_ICON }} className="inline-flex items-center text-[11px] font-semibold leading-[15px]">Notes</span>
-      </div>
-      {notesOpen && (
+      </div>}
+      {false && notesOpen && (
         <div className="grid grid-cols-5 gap-1.5 border-t border-black p-1.5" style={{ backgroundColor: NOTES_BG }}>
           {TODAY_NOTES.map(([k, label]) => (
             <div key={k} className="flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5">
@@ -2127,7 +2127,7 @@ export default function Planning() {
               // non-prios and its department notes.
               // On trial for Finestate: its core points column is set aside, so meetings (left)
               // and the long list (right) share the top row in two equal halves.
-              <div className={`grid ${b === "master" ? "grid-cols-3" : "grid-cols-2"} items-start gap-1.5 border-t border-[#C1440E] px-2 py-1.5`}>
+              <div className={`grid ${b === "master" ? "grid-cols-4" : "grid-cols-3"} items-start gap-1.5 border-t border-[#C1440E] px-2 py-1.5`}>
                 {MEETING_BOARDS.includes(b) && (
                 <div
                   onDragOver={(e) => e.preventDefault()}
@@ -2484,8 +2484,8 @@ export default function Planning() {
                 ); })}
                 {/* Master's personal lists sit at the very bottom of the open picker. */}
                 {MEETING_BOARDS.includes(b) && renderTwoCols(idx)}
-                {/* The department notes column is set aside now that Notes sits at the top of Today; its text stays saved. */}
-                {false && !MEETING_BOARDS.includes(b) && (
+                {/* Each company board keeps its notes field on the far right. */}
+                {!MEETING_BOARDS.includes(b) && (
                   <div className={`${isRed(`note-${b}`) ? "ink-red " : ""}order-4 flex min-w-0 flex-col self-stretch border-[3px] border-[#C1440E] p-1.5`}>
                     {/* The tools sit in their own strip across the top of the field. */}
                     <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
@@ -2627,8 +2627,8 @@ export default function Planning() {
             </div>
           </div>
         ); })}
-        {/* The free field column is set aside now that Notes sits at the top of Today; its text stays saved. */}
-        {false && <div className={`${isRed("note-scratch") ? "ink-red " : ""}order-5 col-start-4 row-span-3 row-start-1 flex min-w-0 flex-col self-stretch border-[3px] border-[#C1440E] p-1.5`}>
+        {/* Master keeps its notes field on the far right. */}
+        {<div className={`${isRed("note-scratch") ? "ink-red " : ""}order-5 col-start-4 row-span-3 row-start-1 flex min-w-0 flex-col self-stretch border-[3px] border-[#C1440E] p-1.5`}>
           <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
             <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd("scratch", "bold")} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
               <span className="flex h-3 w-3 -translate-y-px items-center justify-center text-[17px] font-black leading-none">B</span>
