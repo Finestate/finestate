@@ -116,7 +116,7 @@ function CostNote() {
   return (
     <div className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
       {/* Reddish, so the note reads apart from the gold cost tables. */}
-      <div className="flex h-[21px] items-center border-b border-black bg-[#F9E1D8] pl-2">
+      <div className="flex h-[21px] items-center border-b border-black bg-[#F3C9BC] pl-2">
         <span className={head}>Notes</span>
       </div>
       <div
