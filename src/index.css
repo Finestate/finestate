@@ -12,3 +12,7 @@
 
 /* Planning: a column switched to red shows every line of its text in red (not its icons). */
 .ink-red :is(textarea, input:not([type="checkbox"]), [contenteditable], [contenteditable] *, .ink-text) { color: #B01E2F !important; }
+
+/* Site running costs: the note box keeps its bullets and slim spacing. */
+.cost-note ul { list-style: disc; padding-left: 16px; }
+.cost-note p { margin: 0; }

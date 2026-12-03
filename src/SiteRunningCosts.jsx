@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabaseClient.js";
 
 // Read-only table: the lines and figures are maintained here in code, so changes
@@ -96,6 +96,39 @@ function useLiveCost(name, path, maxAge = 60 * 60 * 1000) {
   return [usd, err];
 }
 
+const NOTE_ID = "site-costs-note";
+const NOTE_DEFAULT = "<p><b>STILL TO CHECK</b></p><p>The lines below are what each site uses in its code. Costs paid outside the code may be missing. Check the last 2 to 3 months of card and bank statements for:</p><ul><li>Domain renewals for every domain, at each registrar (one.com and others)</li><li>Vercel plan and seats (Pro is billed per member)</li><li>Google Workspace seats and any Google Cloud billing</li><li>Claude plan, and Anthropic API top ups</li><li>Dropbox plan, password manager, email inboxes</li><li>Supabase, Upstash, Apollo, AssemblyAI, Resend, CloudMailin, RSS.app paid tiers</li><li>Any free trial that has turned into a paid plan</li></ul><p><br></p><p><b>TO TRACK IT ALL LIVE</b></p><p>Each platform has to be connected with its own billing access, read only and kept server side. Anthropic and Vercel are already connected.</p><ul><li>Still to connect: Supabase, Google (Workspace and Cloud), GitHub, Upstash, Apollo, AssemblyAI, Resend, CloudMailin, RSS.app, Dropbox and the domain registrars</li><li>Platforms with no billing access stay as typed in figures</li></ul>";
+
+// The note box: a gold title strip, then a field to type in. Saved when you click away.
+function CostNote() {
+  const ref = useRef(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    supabase.from("admin_docs").select("data").eq("id", NOTE_ID).maybeSingle().then(({ data }) => {
+      if (ref.current) ref.current.innerHTML = data?.data?.html ?? NOTE_DEFAULT;
+      setReady(true);
+    });
+  }, []);
+  const save = () => {
+    if (!ready || !ref.current) return;
+    supabase.from("admin_docs").upsert({ id: NOTE_ID, data: { html: ref.current.innerHTML }, updated_at: new Date().toISOString() }).then(() => {});
+  };
+  return (
+    <div className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
+      <div className="flex h-[21px] items-center border-b border-black pl-2" style={{ backgroundColor: BAR_BG }}>
+        <span className={head}>Notes</span>
+      </div>
+      <div
+        ref={ref}
+        contentEditable={ready}
+        suppressContentEditableWarning
+        onBlur={save}
+        className={`cost-note min-h-[21px] px-2 py-1 outline-none ${txt}`}
+      />
+    </div>
+  );
+}
+
 export default function SiteRunningCosts() {
   const [anthropic, errA] = useLiveCost("anthropic", "/api/cost?service=anthropic");
   // Vercel bills by the day, so its figure is read once a day.
@@ -109,22 +142,8 @@ export default function SiteRunningCosts() {
   return (
     // Narrow windows scroll the table sideways rather than squashing the columns.
     <div className="flex w-full flex-col gap-3 overflow-x-auto">
-      {/* A note on what may still be missing, and what full live tracking would take. */}
-      <div className="w-full min-w-[560px] border border-black bg-[#FFF8E6] px-2 py-1.5 text-[11px] leading-[15px] text-neutral-900">
-        <p className="font-bold uppercase tracking-[0.06em]">Still to check</p>
-        <p>The lines below are what each site uses in its code. Costs paid outside the code may be missing. Check the last 2 to 3 months of card and bank statements for:</p>
-        <ul className="list-disc pl-4">
-          <li>Domain renewals for every domain, at each registrar (one.com and others)</li>
-          <li>Vercel plan and seats (Pro is billed per member)</li>
-          <li>Google Workspace seats and any Google Cloud billing</li>
-          <li>Claude plan, and Anthropic API top ups</li>
-          <li>Dropbox plan, password manager, email inboxes</li>
-          <li>Supabase, Upstash, Apollo, AssemblyAI, Resend, CloudMailin, RSS.app paid tiers</li>
-          <li>Any free trial that has turned into a paid plan</li>
-        </ul>
-        <p className="mt-1 font-bold uppercase tracking-[0.06em]">To track it all live</p>
-        <p>Each platform has to be connected with its own billing access, read only and kept server side: Anthropic and Vercel are already connected. Still to connect: Supabase, Google (Workspace and Cloud), GitHub, Upstash, Apollo, AssemblyAI, Resend, CloudMailin, RSS.app, Dropbox and the domain registrars. Platforms with no billing access stay as typed in figures.</p>
-      </div>
+      {/* A note at the top, typed into freely and saved for every visit. */}
+      <CostNote />
       {sites.map(([name, rows]) => (
       <div key={name} className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
         {/* The title bar is just the site name, all the way across. */}
