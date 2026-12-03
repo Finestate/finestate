@@ -290,7 +290,7 @@ export default function HW() {
                 {binBtn(() => saveGroups(groups.filter((x) => x.id !== g.id)))}
               </div>
               {open && (
-                <div className="border-t border-black px-2 py-1.5" style={{ backgroundColor: "#FBEFEC" }}>
+                <div className={`border-t border-black ${g.kind === "list" ? "px-2 py-1.5" : "px-1 py-1"}`} style={{ backgroundColor: "#FBEFEC" }}>
                   {g.kind === "list" ? (
                     <>
                       {/* A plain list: one line each, added and binned as you go. */}
@@ -471,19 +471,44 @@ export default function HW() {
                         </div>
                       </>
                     );
-                    // One table now. The Functional training rows join it once, after the others,
-                    // as dropdown rows, keeping their lines; the move is saved with the first change.
-                    const rowsOf = (x) => (x.ftMerged ? weekOf(x) : [...weekOf(x), ...ftOf(x).week.map((r) => ({ ...r, drop: true }))]);
-                    // No title bar: the body areas head the table.
-                    return table(
-                      null,
-                      bp.items,
-                      (items) => editGroup(g.id, (x) => ({ ...x, body: { ...(x.body || bp), items } })),
-                      rowsOf(g),
-                      (fn) => editGroup(g.id, (x) => ({ ...x, week: fn(rowsOf(x)), ftMerged: true })),
-                      `wl-${g.id}`,
-                      ftOf(g).cells || [],
-                      (cells) => editGroup(g.id, (x) => ({ ...x, functionalTable: { ...ftOf(x), cells } })),
+                    // Under the body areas: a lean two-column list (20% and the rest), single rows,
+                    // moved and binned. The earlier rows are kept in the saved data, just not shown.
+                    const two = g.two || [];
+                    const setTwo = (next) => editGroup(g.id, (x) => ({ ...x, two: next }));
+                    const tk = `two-${g.id}`;
+                    const cell = (r, field) => (
+                      <input
+                        value={r[field] || ""}
+                        onChange={(e) => setTwo(two.map((y) => (y.id === r.id ? { ...y, [field]: e.target.value } : y)))}
+                        className="block w-full min-w-0 bg-transparent text-[11px] leading-[15px] text-neutral-900 outline-none"
+                      />
+                    );
+                    return (
+                      <>
+                        <div className="border border-neutral-400">
+                          {cellRow(bp.items, (items) => editGroup(g.id, (x) => ({ ...x, body: { ...(x.body || bp), items } })), false, "Add a body area")}
+                          {two.map((r, ri) => (
+                            <div key={r.id} {...dropProps(tk, ri, (from, to) => setTwo(moved(two, from, to)))}>
+                              {marker(tk, ri)}
+                              <div className="flex items-stretch border-t border-neutral-400 bg-white">
+                                <div className="w-[20%] shrink-0 px-1.5 py-[1px]">{cell(r, "a")}</div>
+                                <div className="min-w-0 flex-1 border-l border-neutral-400 px-1.5 py-[1px]">{cell(r, "b")}</div>
+                                <span className="flex shrink-0 items-center gap-1.5 border-l border-neutral-400 px-1.5">
+                                  {grip(tk, ri, true)}
+                                  {binBtn(() => setTwo(two.filter((y) => y.id !== r.id)))}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                          {marker(tk, two.length)}
+                        </div>
+                        <button
+                          onClick={() => setTwo([...two, { id: newId(), a: "", b: "" }])}
+                          className="mt-0.5 flex items-center pl-[7px] text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57]"
+                        >
+                          Add
+                        </button>
+                      </>
                     );
                   })()}
                   </>
