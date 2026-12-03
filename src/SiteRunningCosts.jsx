@@ -7,7 +7,7 @@ import { supabase } from "./lib/supabaseClient.js";
 const BAR_BG = "#F2C46D"; // same ramp as the Costs table: darkest gold on the title bar
 
 // One table per site, all four in one place. Finestate is filled in, the others only carry their name for now.
-const OTHER_SITES = ["Says Ops", "Servefast", "Silx Ops"];
+const OTHER_SITES = ["silxops.com", "saysops.com", "servefast.com"];
 
 // One size, one line height across the whole table – same as the Planning page.
 const txt = "text-[11px] leading-[15px] text-neutral-900";
@@ -73,7 +73,7 @@ export default function SiteRunningCosts() {
       <div className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
         {/* The title bar is just the site name, all the way across. */}
         <div className="flex h-[21px] items-center border-b border-black pl-2" style={{ backgroundColor: BAR_BG }}>
-          <span className={head}>Finestate</span>
+          <span className={head}>finestate.xyz</span>
         </div>
 
         <div>
