@@ -7,7 +7,18 @@ import { supabase } from "./lib/supabaseClient.js";
 const BAR_BG = "#F2C46D"; // same ramp as the Costs table: darkest gold on the title bar
 
 // One table per site, all four in one place. Finestate is filled in, the others only carry their name for now.
-const OTHER_SITES = ["silxops.com", "saysops.com", "servefast.com"];
+// Silx Ops lines, as its own site listed them (DEC 2026). Its real figures were typed in on
+// that site and are not readable from here, so they start at 0.00. Anthropic and Vercel are one
+// account across all sites and already counted live in the Finestate table, so not again here.
+const SILX = [
+  { item: "Anthropic – Claude API (counted in the Finestate table for now)", price: "0.00" },
+  { item: "Apollo", price: "0.00" },
+  { item: "Domain registration – silxops.com", price: "0.00" },
+  { item: "GitHub", price: "0.00" },
+  { item: "Google Cloud", price: "0.00" },
+  { item: "Supabase", price: "0.00" },
+  { item: "Vercel – hosting (counted in the Finestate table for now)", price: "0.00" },
+];
 
 // One size, one line height across the whole table – same as the Planning page.
 const txt = "text-[11px] leading-[15px] text-neutral-900";
@@ -65,19 +76,21 @@ export default function SiteRunningCosts() {
   const live = { anthropic, vercel };
 
   const priceOf = (c) => (c.live ? (live[c.live] ?? 0) : parseFloat(c.price) || 0);
-  const total = COSTS.reduce((sum, c) => sum + priceOf(c), 0);
 
+  // One table per site; a site still to be filled in shows just its name.
+  const sites = [["finestate.xyz", COSTS], ["silxops.com", SILX], ["saysops.com", []], ["servefast.com", []]];
   return (
     // Narrow windows scroll the table sideways rather than squashing the columns.
-    <div className="w-full overflow-x-auto">
-      <div className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
+    <div className="flex w-full flex-col gap-3 overflow-x-auto">
+      {sites.map(([name, rows]) => (
+      <div key={name} className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
         {/* The title bar is just the site name, all the way across. */}
-        <div className="flex h-[21px] items-center border-b border-black pl-2" style={{ backgroundColor: BAR_BG }}>
-          <span className={head}>finestate.xyz</span>
+        <div className={`flex h-[21px] items-center pl-2 ${rows.length ? "border-b border-black" : ""}`} style={{ backgroundColor: BAR_BG }}>
+          <span className={head}>{name}</span>
         </div>
-
+        {rows.length > 0 && (<>
         <div>
-          {COSTS.map((c, i) => (
+          {rows.map((c, i) => (
             <div key={c.item} className={`flex h-[21px] items-stretch pl-2 ${i === 0 ? "" : "border-t border-black"}`}>
               <span className={`flex flex-1 items-center ${txt}`}>{c.item}</span>
               <div className="flex w-36 shrink-0 items-center justify-end gap-1 border-l border-black pl-2 pr-4">
@@ -87,24 +100,18 @@ export default function SiteRunningCosts() {
             </div>
           ))}
         </div>
-
         <div className="flex h-[21px] items-stretch border-t border-black pl-2">
           <span className={`flex flex-1 items-center ${head}`}>Total monthly cost</span>
           <div className="flex w-36 shrink-0 items-center justify-end gap-1 border-l border-black pl-2 pr-4">
             <span className={`font-bold ${txt}`}>USD</span>
-            <span className={`font-bold tabular-nums ${txt}`}>{total.toFixed(2)}</span>
+            <span className={`font-bold tabular-nums ${txt}`}>{rows.reduce((sum, c) => sum + priceOf(c), 0).toFixed(2)}</span>
           </div>
         </div>
+        </>)}
       </div>
-      {OTHER_SITES.map((name) => (
-        <div key={name} className="mt-3 w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
-          <div className="flex h-[21px] items-center pl-2" style={{ backgroundColor: BAR_BG }}>
-            <span className={head}>{name}</span>
-          </div>
-        </div>
       ))}
       {[errA, errV].filter(Boolean).map((e) => (
-        <p key={e} className="pt-2 text-[11px] font-semibold text-[#C1440E]">{e}</p>
+        <p key={e} className="text-[11px] font-semibold text-[#C1440E]">{e}</p>
       ))}
     </div>
   );
