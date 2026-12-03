@@ -115,11 +115,13 @@ function CostNote() {
   };
   return (
     <div className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
-      <div className="flex h-[21px] items-center border-b border-black pl-2" style={{ backgroundColor: BAR_BG }}>
+      {/* Reddish, so the note reads apart from the gold cost tables. */}
+      <div className="flex h-[21px] items-center border-b border-black bg-[#F9E1D8] pl-2">
         <span className={head}>Notes</span>
       </div>
       <div
         ref={ref}
+        style={{ backgroundColor: "#FBEFEC" }}
         contentEditable={ready}
         suppressContentEditableWarning
         onBlur={save}
