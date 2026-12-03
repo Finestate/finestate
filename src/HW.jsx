@@ -476,10 +476,10 @@ export default function HW() {
                     const two = g.two || [];
                     const setTwo = (next) => editGroup(g.id, (x) => ({ ...x, two: next }));
                     const tk = `two-${g.id}`;
-                    const cell = (r, field) => (
+                    const cell = (r) => (
                       <input
-                        value={r[field] || ""}
-                        onChange={(e) => setTwo(two.map((y) => (y.id === r.id ? { ...y, [field]: e.target.value } : y)))}
+                        value={[r.a, r.b].filter(Boolean).join(" ")}
+                        onChange={(e) => setTwo(two.map((y) => (y.id === r.id ? { ...y, a: e.target.value, b: "" } : y)))}
                         className="block w-full min-w-0 bg-transparent text-[11px] leading-[15px] text-neutral-900 outline-none"
                       />
                     );
@@ -491,8 +491,7 @@ export default function HW() {
                             <div key={r.id} {...dropProps(tk, ri, (from, to) => setTwo(moved(two, from, to)))}>
                               {marker(tk, ri)}
                               <div className="flex items-stretch border-t border-neutral-400 bg-white">
-                                <div className="w-[20%] shrink-0 px-1.5 py-[1px]">{cell(r, "a")}</div>
-                                <div className="min-w-0 flex-1 border-l border-neutral-400 px-1.5 py-[1px]">{cell(r, "b")}</div>
+                                <div className="min-w-0 flex-1 px-1.5 py-[1px]">{cell(r)}</div>
                                 <span className="flex shrink-0 items-center gap-1.5 border-l border-neutral-400 px-1.5">
                                   {grip(tk, ri, true)}
                                   {binBtn(() => setTwo(two.filter((y) => y.id !== r.id)))}
