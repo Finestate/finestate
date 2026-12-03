@@ -290,7 +290,7 @@ export default function HW() {
                 {binBtn(() => saveGroups(groups.filter((x) => x.id !== g.id)))}
               </div>
               {open && (
-                <div className={`border-t border-black ${g.kind === "list" ? "px-2 py-1.5" : "px-1 py-1"}`} style={{ backgroundColor: "#FBEFEC" }}>
+                <div className={`border-t border-black ${g.kind === "list" ? "px-2 py-1.5" : "px-1 pt-1 pb-0"}`} style={{ backgroundColor: "#FBEFEC" }}>
                   {g.kind === "list" ? (
                     <>
                       {/* A plain list: one line each, added and binned as you go. */}
@@ -503,7 +503,7 @@ export default function HW() {
                         </div>
                         <button
                           onClick={() => setTwo([...two, { id: newId(), a: "", b: "" }])}
-                          className="mt-0.5 flex items-center pl-[7px] text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57]"
+                          className="flex h-[14px] items-center pl-[7px] text-[10px] font-bold leading-none text-[#0f766e] hover:text-[#0c5e57]"
                         >
                           Add
                         </button>
