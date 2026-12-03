@@ -26,6 +26,21 @@ const head = "text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] t
 
 // Every paid or potentially paid service behind the site, A to Z. Free tiers sit at 0.00.
 // `live` names the cost report the figure comes from, this month, across all sites.
+// Says Ops lines, as its own site listed them (DEC 2026). Anthropic and Vercel as for Silx.
+const SAYS = [
+  { item: "Anthropic – Claude API (counted in the Finestate table for now)", price: "0.00" },
+  { item: "AssemblyAI", price: "0.00" },
+  { item: "CloudMailin", price: "0.00" },
+  { item: "Domain name", price: "1.30" },
+  { item: "Emails – @says.media", price: "0.00" },
+  { item: "GitHub", price: "0.00" },
+  { item: "Google Workspace", price: "0.00" },
+  { item: "Resend", price: "0.00" },
+  { item: "RSS.app", price: "19.99" },
+  { item: "Supabase", price: "0.00" },
+  { item: "Vercel – hosting (counted in the Finestate table for now)", price: "0.00" },
+];
+
 const COSTS = [
   { item: "Anthropic – Claude API (this month, all sites on the account)", price: "0.00", live: "anthropic" },
   { item: "Claude – Claude Code plan (building the site)", price: "0.00" },
@@ -78,7 +93,7 @@ export default function SiteRunningCosts() {
   const priceOf = (c) => (c.live ? (live[c.live] ?? 0) : parseFloat(c.price) || 0);
 
   // One table per site; a site still to be filled in shows just its name.
-  const sites = [["finestate.xyz", COSTS], ["silxops.com", SILX], ["saysops.com", []], ["servefast.com", []]];
+  const sites = [["finestate.xyz", COSTS], ["silxops.com", SILX], ["saysops.com", SAYS], ["servefast.com", []]];
   return (
     // Narrow windows scroll the table sideways rather than squashing the columns.
     <div className="flex w-full flex-col gap-3 overflow-x-auto">
