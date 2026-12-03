@@ -109,6 +109,22 @@ export default function SiteRunningCosts() {
   return (
     // Narrow windows scroll the table sideways rather than squashing the columns.
     <div className="flex w-full flex-col gap-3 overflow-x-auto">
+      {/* A note on what may still be missing, and what full live tracking would take. */}
+      <div className="w-full min-w-[560px] border border-black bg-[#FFF8E6] px-2 py-1.5 text-[11px] leading-[15px] text-neutral-900">
+        <p className="font-bold uppercase tracking-[0.06em]">Still to check</p>
+        <p>The lines below are what each site uses in its code. Costs paid outside the code may be missing. Check the last 2 to 3 months of card and bank statements for:</p>
+        <ul className="list-disc pl-4">
+          <li>Domain renewals for every domain, at each registrar (one.com and others)</li>
+          <li>Vercel plan and seats (Pro is billed per member)</li>
+          <li>Google Workspace seats and any Google Cloud billing</li>
+          <li>Claude plan, and Anthropic API top ups</li>
+          <li>Dropbox plan, password manager, email inboxes</li>
+          <li>Supabase, Upstash, Apollo, AssemblyAI, Resend, CloudMailin, RSS.app paid tiers</li>
+          <li>Any free trial that has turned into a paid plan</li>
+        </ul>
+        <p className="mt-1 font-bold uppercase tracking-[0.06em]">To track it all live</p>
+        <p>Each platform has to be connected with its own billing access, read only and kept server side: Anthropic and Vercel are already connected. Still to connect: Supabase, Google (Workspace and Cloud), GitHub, Upstash, Apollo, AssemblyAI, Resend, CloudMailin, RSS.app, Dropbox and the domain registrars. Platforms with no billing access stay as typed in figures.</p>
+      </div>
       {sites.map(([name, rows]) => (
       <div key={name} className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
         {/* The title bar is just the site name, all the way across. */}
