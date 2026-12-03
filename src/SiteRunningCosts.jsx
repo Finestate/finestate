@@ -41,6 +41,17 @@ const SAYS = [
   { item: "Vercel – hosting (counted in the Finestate table for now)", price: "0.00" },
 ];
 
+// Servefast lines, as its own site listed them (DEC 2026). Anthropic and Vercel as for Silx.
+const SERVEFAST = [
+  { item: "Anthropic – Claude API (counted in the Finestate table for now)", price: "0.00" },
+  { item: "Domain name – servefast.com", price: "0.00" },
+  { item: "GitHub", price: "0.00" },
+  { item: "Google Fonts", price: "0.00" },
+  { item: "RSS feeds (86 public feeds)", price: "0.00" },
+  { item: "Upstash Redis (via Vercel Marketplace)", price: "0.00" },
+  { item: "Vercel – hosting (counted in the Finestate table for now)", price: "0.00" },
+];
+
 const COSTS = [
   { item: "Anthropic – Claude API (this month, all sites on the account)", price: "0.00", live: "anthropic" },
   { item: "Claude – Claude Code plan (building the site)", price: "0.00" },
@@ -93,7 +104,7 @@ export default function SiteRunningCosts() {
   const priceOf = (c) => (c.live ? (live[c.live] ?? 0) : parseFloat(c.price) || 0);
 
   // One table per site; a site still to be filled in shows just its name.
-  const sites = [["finestate.xyz", COSTS], ["silxops.com", SILX], ["saysops.com", SAYS], ["servefast.com", []]];
+  const sites = [["finestate.xyz", COSTS], ["silxops.com", SILX], ["saysops.com", SAYS], ["servefast.com", SERVEFAST]];
   return (
     // Narrow windows scroll the table sideways rather than squashing the columns.
     <div className="flex w-full flex-col gap-3 overflow-x-auto">
