@@ -6,7 +6,8 @@ import { supabase } from "./lib/supabaseClient.js";
 // lines marked `live`: Anthropic and Vercel are read from their own cost reports.
 const BAR_BG = "#F2C46D"; // same ramp as the Costs table: darkest gold on the title bar
 
-const TITLE = "Name";
+// One table per site, all four in one place. Finestate is filled in, the others only carry their name for now.
+const OTHER_SITES = ["Says Ops", "Servefast", "Silx Ops"];
 
 // One size, one line height across the whole table – same as the Planning page.
 const txt = "text-[11px] leading-[15px] text-neutral-900";
@@ -70,13 +71,9 @@ export default function SiteRunningCosts() {
     // Narrow windows scroll the table sideways rather than squashing the columns.
     <div className="w-full overflow-x-auto">
       <div className="w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
-        <div className="flex h-[21px] items-stretch border-b border-black pl-2" style={{ backgroundColor: BAR_BG }}>
-          <span className={`flex flex-1 items-center ${head}`}>{TITLE}</span>
-          {/* An upright line parts the cost column from the names, all the way down. */}
-          <span className={`flex w-36 shrink-0 items-center justify-end whitespace-nowrap border-l border-black pl-2 pr-4 ${head}`}>
-            {/* Pulled right by its own letter spacing, so the last letter ends exactly where the figures do. */}
-            <span className="-mr-[0.06em]">Monthly cost</span>
-          </span>
+        {/* The title bar is just the site name, all the way across. */}
+        <div className="flex h-[21px] items-center border-b border-black pl-2" style={{ backgroundColor: BAR_BG }}>
+          <span className={head}>Finestate</span>
         </div>
 
         <div>
@@ -99,6 +96,13 @@ export default function SiteRunningCosts() {
           </div>
         </div>
       </div>
+      {OTHER_SITES.map((name) => (
+        <div key={name} className="mt-3 w-full min-w-[560px] border border-black bg-white shadow-sm overflow-hidden">
+          <div className="flex h-[21px] items-center pl-2" style={{ backgroundColor: BAR_BG }}>
+            <span className={head}>{name}</span>
+          </div>
+        </div>
+      ))}
       {[errA, errV].filter(Boolean).map((e) => (
         <p key={e} className="pt-2 text-[11px] font-semibold text-[#C1440E]">{e}</p>
       ))}
