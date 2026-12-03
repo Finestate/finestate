@@ -11,6 +11,8 @@ export const NAV = [
     children: [
       { id: "admin/planning", name: "Daily", icon: CalendarDays },
       { id: "hw", name: "HW", icon: Leaf },
+      // Site running costs moved here from Admin; the route keeps its old id so access lists still match.
+      { id: "admin/site-running-costs", name: "Site running costs", icon: Receipt },
     ],
   },
   {
@@ -22,7 +24,6 @@ export const NAV = [
       { id: "bookmarks", name: "Bookmarks", icon: Bookmark },
       { id: "admin/legal-documents", name: "Legal documents", icon: FileText },
       { id: "admin/logins", name: "Logins", icon: KeyRound },
-      { id: "admin/site-running-costs", name: "Site running costs", icon: Receipt },
       { id: "admin/users", name: "Users", icon: Users },
       // Always last: the pages outside services ask us to have, gathered on one page.
       { id: "admin/integrations", name: "(Required)" },
