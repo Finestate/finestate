@@ -486,7 +486,7 @@ export default function HW() {
                     return (
                       <>
                         <div className="border border-neutral-400">
-                          {cellRow(bp.items, (items) => editGroup(g.id, (x) => ({ ...x, body: { ...(x.body || bp), items } })), false, "Add a body area")}
+                          <div className="flex h-[21px] items-center justify-center text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900" style={{ backgroundColor: "#F4D3CA" }}>Workouts</div>
                           {two.map((r, ri) => (
                             <div key={r.id} {...dropProps(tk, ri, (from, to) => setTwo(moved(two, from, to)))}>
                               {marker(tk, ri)}
