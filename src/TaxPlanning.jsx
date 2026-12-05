@@ -43,7 +43,9 @@ export default function TaxPlanning() {
       const d = data?.data || {};
       // The strategy: sub headers and rows in one list. Its first single cell becomes its first row.
       const strat = Array.isArray(d.strat) ? d.strat : d.strategy ? [{ id: newId(), kind: "row", text: d.strategy }] : [];
-      setDoc({ ...d, steps: Array.isArray(d.steps) ? d.steps : [], strategy: d.strategy || "", strat });
+      // Tables, each a title with sub headers and rows. The first is the old Assets tax strategy.
+      const tables = Array.isArray(d.tables) ? d.tables : [{ id: newId(), title: d.title ?? "ASSETS TAX STRATEGY", items: strat }];
+      setDoc({ ...d, steps: Array.isArray(d.steps) ? d.steps : [], strategy: d.strategy || "", strat, tables });
       setReady(true);
     });
   }, []);
@@ -66,7 +68,8 @@ export default function TaxPlanning() {
     out.splice(to > from ? to - 1 : to, 0, it);
     return out;
   };
-  const setStrat = (strat) => save({ ...doc, strat });
+  const setTables = (tables) => save({ ...doc, tables });
+  const editTable = (id, fn) => setTables(doc.tables.map((t) => (t.id === id ? fn(t) : t)));
 
   // Rows of one list: numbered or not, each moved by its grip and binned with a warning.
   // Rows only move inside their own list.
@@ -157,18 +160,29 @@ export default function TaxPlanning() {
         {rowList("steps", doc.steps, setSteps, true, "step")}
       </div>}
 
-      {/* Assets tax strategy: sub headers and rows in one list, each moved and binned. */}
-      <div className="border border-black bg-white shadow-sm">
-        {/* The title is typed in place, always in capitals. */}
-        <div className="flex h-[21px] items-center" style={{ backgroundColor: BAR_BG }}>
-          <input
-            value={doc.title ?? "ASSETS TAX STRATEGY"}
-            onChange={(e) => save({ ...doc, title: e.target.value.toUpperCase() })}
-            className={`block w-full bg-transparent px-2 uppercase outline-none ${head}`}
-          />
+      {/* Tables like Assets tax strategy: a title typed in place (always capitals), then sub headers
+          and rows in one list, each moved and binned. Add table makes another. */}
+      {(doc.tables || []).map((t) => (
+        <div key={t.id} className="border border-black bg-white shadow-sm">
+          <div className="flex h-[21px] items-center" style={{ backgroundColor: BAR_BG }}>
+            <input
+              value={t.title || ""}
+              onChange={(e) => editTable(t.id, (x) => ({ ...x, title: e.target.value.toUpperCase() }))}
+              className={`block min-w-0 flex-1 bg-transparent px-2 uppercase outline-none ${head}`}
+            />
+            <button onClick={() => setConfirm({ msg: "Delete this whole table?", run: () => setTables(doc.tables.filter((x) => x.id !== t.id)) })} title="Remove table" className="shrink-0 px-2 text-neutral-900 hover:text-[#C1440E]">
+              <Trash2 size={11} />
+            </button>
+          </div>
+          {rowList(`t-${t.id}`, t.items || [], (items) => editTable(t.id, (x) => ({ ...x, items })), false, "row", true)}
         </div>
-        {rowList("strat", doc.strat, setStrat, false, "row", true)}
-      </div>
+      ))}
+      <button
+        onClick={() => setTables([...(doc.tables || []), { id: newId(), title: "", items: [] }])}
+        className="flex h-[21px] items-center text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57]"
+      >
+        Add table
+      </button>
 
       {confirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" onClick={() => setConfirm(null)}>
