@@ -42,6 +42,14 @@ function parseChrome(html) {
   return sections.filter((s) => s.groups.length);
 }
 
+// One column for the whole list: every later column's boxes follow on under the first's last box,
+// in order. Nothing is dropped.
+const oneCol = (d) => {
+  const secs = (d && d.sections) || [];
+  if (secs.length <= 1) return d || { sections: [] };
+  return { ...d, sections: [{ ...secs[0], groups: secs.flatMap((x) => x.groups || []) }] };
+};
+
 const hostOf = (href) => {
   try { return new URL(href).hostname; } catch { return ""; }
 };
@@ -141,7 +149,11 @@ export default function Bookmarks() {
       .maybeSingle()
       .then(({ data: row, error }) => {
         if (error) setErr(error.message);
-        setData(row?.data || { sections: [] });
+        const d = row?.data || { sections: [] };
+        const one = oneCol(d);
+        setData(one);
+        // Saved once in its one-column form, so the merge sticks.
+        if (one !== d) supabase.from("admin_docs").upsert({ id: DOC_ID, data: one, updated_at: new Date().toISOString() }).then(({ error: e2 }) => { if (e2) setErr(e2.message); });
       });
   }, []);
 
@@ -150,7 +162,7 @@ export default function Bookmarks() {
     try {
       const sections = parseChrome(await file.text());
       if (!sections.length) throw new Error("No links were found in that file.");
-      const next = { sections };
+      const next = oneCol({ sections });
       const { error } = await supabase.from("admin_docs").upsert({ id: DOC_ID, data: next, updated_at: new Date().toISOString() });
       if (error) throw error;
       setData(next);
