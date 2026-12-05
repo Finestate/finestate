@@ -88,9 +88,8 @@ export default function TaxPlanning() {
             {s.kind === "sub" ? (
               <input
                 value={s.text || ""}
-                onChange={(e) => setItems(items.map((x) => (x.id === s.id ? { ...x, text: e.target.value } : x)))}
-                placeholder="Sub header"
-                className={`block w-full bg-transparent outline-none placeholder:normal-case placeholder:font-normal placeholder:text-neutral-400 ${head}`}
+                onChange={(e) => setItems(items.map((x) => (x.id === s.id ? { ...x, text: e.target.value.toUpperCase() } : x)))}
+                className={`block w-full bg-transparent uppercase outline-none ${head}`}
               />
             ) : (
               <Grow value={s.text || ""} onChange={(t) => setItems(items.map((x) => (x.id === s.id ? { ...x, text: t } : x)))} />
