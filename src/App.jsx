@@ -360,6 +360,7 @@ export default function App() {
             {route === "costs/monthly" && <Costs />}
             {route === "hw" && <HW />}
             {route === "admin/site-running-costs" && <SiteRunningCosts />}
+            {route === "tax-planning" && <div />}
             {route === "admin/users" && isAdmin && <Logins myId={profile.id} />}
             {route === "admin/integrations" && <Integrations />}
             {/* Calculations, with the Knowledge table under it. The old Funnel and Knowledge links land here too. */}

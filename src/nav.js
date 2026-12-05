@@ -1,4 +1,4 @@
-import { Bookmark, CalendarDays, CreditCard, FileText, KeyRound, Leaf, Receipt, Shield, Users, Wallet } from "lucide-react";
+import { Bookmark, CalendarDays, CreditCard, FileText, KeyRound, Landmark, Leaf, Receipt, Shield, Users, Wallet } from "lucide-react";
 import BullIcon from "./BullIcon.jsx";
 
 // Sidebar sections. A section with `children` is an accordion; without, a direct page.
@@ -11,8 +11,6 @@ export const NAV = [
     children: [
       { id: "admin/planning", name: "Daily", icon: CalendarDays },
       { id: "hw", name: "HW", icon: Leaf },
-      // Site running costs moved here from Admin; the route keeps its old id so access lists still match.
-      { id: "admin/site-running-costs", name: "Site running costs", icon: Receipt },
     ],
   },
   {
@@ -29,8 +27,18 @@ export const NAV = [
       { id: "admin/integrations", name: "(Required)" },
     ],
   },
-  // Cash flow is one page now; the route keeps its old id so access lists still match.
-  { id: "costs/monthly", name: "Cash flow", icon: CreditCard },
+  // Costs management: Cash flow and Site costs; both keep their old route ids so access lists still match.
+  {
+    id: "costs",
+    name: "Costs management",
+    icon: CreditCard,
+    children: [
+      { id: "costs/monthly", name: "Cash flow", icon: CreditCard },
+      // Tax planning: empty for now.
+      { id: "tax-planning", name: "Tax planning", icon: Landmark },
+      { id: "admin/site-running-costs", name: "Site costs", icon: Receipt },
+    ],
+  },
   // Assets opens onto its pages; Overview keeps the old route id so access lists still match.
   {
     id: "assets",
