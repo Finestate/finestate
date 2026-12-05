@@ -794,6 +794,9 @@ export default function Planning() {
   // What is being dragged: a box from the picker, or a name already on a line.
   const [drag, setDrag] = useState(null);
   const [editing, setEditing] = useState(null); // meeting being typed in, so dragging steps aside
+  // The last day line clicked (open or shut) stands out in green; kept across a refresh.
+  const [picked, setPickedRaw] = useState(() => { try { return localStorage.getItem("planning-picked-line") || ""; } catch { return ""; } });
+  const setPicked = (v) => { setPickedRaw(v); try { localStorage.setItem("planning-picked-line", v); } catch {} };
   const [inFill, setInFill] = useState(null); // a meeting whose brackets the pointer is over, so dragging steps aside
   const [todoAnchor, setTodoAnchor] = useState(() => { try { return localStorage.getItem(TODO_ANCHOR_KEY) || null; } catch { return null; } });
   // Errands prios and H+F order: plain lists, each line typed, moved or binned.
@@ -1903,10 +1906,11 @@ export default function Planning() {
           <div key={idx} className={idx === 0 || only != null ? "" : "border-t border-black"}>
             {/* The whole line is the toggle – no chevron. */}
             <div
-              onClick={() => openLine(b, open ? null : idx)}
+              onClick={() => { setPicked(`${b}-${idx}`); openLine(b, open ? null : idx); }}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => dropOnLine(b, idx)}
               title="Choose to-dos"
+              style={picked === `${b}-${idx}` ? { backgroundColor: "#CDEFD3" } : undefined}
               className="flex min-h-[20px] cursor-pointer items-start hover:brightness-[0.98]"
             >
               {/* Meetings lead, the core codes sit under them, then the long list. */}
@@ -2127,7 +2131,7 @@ export default function Planning() {
               // non-prios and its department notes.
               // On trial for Finestate: its core points column is set aside, so meetings (left)
               // and the long list (right) share the top row in two equal halves.
-              <div className={`grid ${b === "master" ? "grid-cols-4" : "grid-cols-3"} items-start gap-1.5 border-t border-[#C1440E] px-2 py-1.5`}>
+              <div className={`grid ${b === "master" ? "grid-cols-4" : "grid-cols-2"} items-start gap-1.5 border-t border-[#C1440E] px-2 py-1.5`}>
                 {MEETING_BOARDS.includes(b) && (
                 <div
                   onDragOver={(e) => e.preventDefault()}
@@ -2484,8 +2488,8 @@ export default function Planning() {
                 ); })}
                 {/* Master's personal lists sit at the very bottom of the open picker. */}
                 {MEETING_BOARDS.includes(b) && renderTwoCols(idx)}
-                {/* Each company board keeps its notes field on the far right. */}
-                {!MEETING_BOARDS.includes(b) && (
+                {/* Only Master has a notes field now; the company boards' notes are kept in the data, hidden. */}
+                {false && !MEETING_BOARDS.includes(b) && (
                   <div className={`${isRed(`note-${b}`) ? "ink-red " : ""}order-4 flex min-w-0 flex-col self-stretch border-[3px] border-[#C1440E] p-1.5`}>
                     {/* The tools sit in their own strip across the top of the field. */}
                     <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
