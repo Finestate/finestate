@@ -43,7 +43,7 @@ export default function TaxPlanning() {
       const d = data?.data || {};
       // The strategy: sub headers and rows in one list. Its first single cell becomes its first row.
       const strat = Array.isArray(d.strat) ? d.strat : d.strategy ? [{ id: newId(), kind: "row", text: d.strategy }] : [];
-      setDoc({ steps: Array.isArray(d.steps) ? d.steps : [], strategy: d.strategy || "", strat });
+      setDoc({ ...d, steps: Array.isArray(d.steps) ? d.steps : [], strategy: d.strategy || "", strat });
       setReady(true);
     });
   }, []);
@@ -151,15 +151,22 @@ export default function TaxPlanning() {
 
   return (
     <div className="flex w-full min-w-[560px] flex-col gap-3">
-      {/* Steps: numbered lines, added one at a time, moved by the grip, binned with a warning. */}
-      <div className="border border-black bg-white shadow-sm">
+      {/* Steps: hidden for now; its lines stay saved. */}
+      {false && <div className="border border-black bg-white shadow-sm">
         {bar("Steps")}
         {rowList("steps", doc.steps, setSteps, true, "step")}
-      </div>
+      </div>}
 
       {/* Assets tax strategy: sub headers and rows in one list, each moved and binned. */}
       <div className="border border-black bg-white shadow-sm">
-        {bar("Assets tax strategy")}
+        {/* The title is typed in place, always in capitals. */}
+        <div className="flex h-[21px] items-center" style={{ backgroundColor: BAR_BG }}>
+          <input
+            value={doc.title ?? "ASSETS TAX STRATEGY"}
+            onChange={(e) => save({ ...doc, title: e.target.value.toUpperCase() })}
+            className={`block w-full bg-transparent px-2 uppercase outline-none ${head}`}
+          />
+        </div>
         {rowList("strat", doc.strat, setStrat, false, "row", true)}
       </div>
 
