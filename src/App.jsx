@@ -19,6 +19,7 @@ import Investing from "./Investing.jsx";
 import Opportunities from "./Opportunities.jsx";
 import Planning from "./Planning.jsx";
 import SiteRunningCosts from "./SiteRunningCosts.jsx";
+import TaxPlanning from "./TaxPlanning.jsx";
 import Integrations from "./Integrations.jsx";
 import Logins from "./Logins.jsx";
 import LegalDocuments from "./LegalDocuments.jsx";
@@ -331,7 +332,7 @@ export default function App() {
             {route === "costs/monthly" && <Costs />}
             {route === "hw" && <HW />}
             {route === "admin/site-running-costs" && <SiteRunningCosts />}
-            {route === "tax-planning" && <div />}
+            {route === "tax-planning" && <TaxPlanning />}
             {route === "admin/users" && isAdmin && <Logins myId={profile.id} />}
             {route === "admin/integrations" && <Integrations />}
             {/* Calculations, with the Knowledge table under it. The old Funnel and Knowledge links land here too. */}
