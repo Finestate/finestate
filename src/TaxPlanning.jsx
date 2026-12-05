@@ -83,7 +83,7 @@ export default function TaxPlanning() {
         >
           {drag?.key === key && over?.key === key && over.at === i && <div className="absolute inset-x-0 top-0 h-[2px] bg-[#0f766e]" />}
           {drag?.key === key && over?.key === key && over.at === i + 1 && i === items.length - 1 && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#0f766e]" />}
-          {numbered && <span className={`w-8 shrink-0 border-r border-black px-2 pt-[3px] pb-[2px] text-right font-bold ${txt}`}>{i + 1}.</span>}
+          {numbered && <span className={`w-8 shrink-0 border-r border-black px-2 pt-[3px] pb-[2px] text-right ${txt}`}>{i + 1}.</span>}
           <div className="min-w-0 flex-1 px-2 pt-[3px] pb-[2px]">
             {s.kind === "sub" ? (
               <input
