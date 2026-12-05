@@ -162,14 +162,31 @@ export default function TaxPlanning() {
 
       {/* Tables like Assets tax strategy: a title typed in place (always capitals), then sub headers
           and rows in one list, each moved and binned. Add table makes another. */}
-      {(doc.tables || []).map((t) => (
-        <div key={t.id} className="border border-black bg-white shadow-sm">
+      {(doc.tables || []).map((t, ti) => (
+        <div
+          key={t.id}
+          onDragOver={(e) => { if (drag?.key !== "tables") return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setOver({ key: "tables", at: e.clientY < r.top + r.height / 2 ? ti : ti + 1 }); }}
+          onDrop={() => { if (drag?.key === "tables" && over?.key === "tables") setTables(moved(doc.tables, drag.from, over.at)); setDrag(null); setOver(null); }}
+          className="relative border border-black bg-white shadow-sm"
+        >
+          {drag?.key === "tables" && over?.key === "tables" && over.at === ti && <div className="absolute inset-x-0 -top-[7px] z-10 h-[2px] bg-[#0f766e]" />}
+          {drag?.key === "tables" && over?.key === "tables" && over.at === ti + 1 && ti === doc.tables.length - 1 && <div className="absolute inset-x-0 -bottom-[7px] z-10 h-[2px] bg-[#0f766e]" />}
           <div className="flex h-[21px] items-center" style={{ backgroundColor: BAR_BG }}>
             <input
               value={t.title || ""}
               onChange={(e) => editTable(t.id, (x) => ({ ...x, title: e.target.value.toUpperCase() }))}
               className={`block min-w-0 flex-1 bg-transparent px-2 uppercase outline-none ${head}`}
             />
+            {/* The grip moves the whole table up or down. */}
+            <span
+              draggable
+              onDragStart={() => setDrag({ key: "tables", from: ti })}
+              onDragEnd={() => { setDrag(null); setOver(null); }}
+              title="Drag to move the table"
+              className="shrink-0 cursor-grab text-neutral-900"
+            >
+              <GripVertical size={11} />
+            </span>
             <button onClick={() => setConfirm({ msg: "Delete this whole table?", run: () => setTables(doc.tables.filter((x) => x.id !== t.id)) })} title="Remove table" className="shrink-0 px-2 text-neutral-900 hover:text-[#C1440E]">
               <Trash2 size={11} />
             </button>
