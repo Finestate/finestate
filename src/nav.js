@@ -34,8 +34,8 @@ export const NAV = [
     icon: CreditCard,
     children: [
       { id: "costs/monthly", name: "Cash flow", icon: CreditCard },
-      // Tax planning: empty for now.
-      { id: "tax-planning", name: "Tax planning", icon: Landmark },
+      // Tax optimising (route id kept as tax-planning).
+      { id: "tax-planning", name: "Tax optimising", icon: Landmark },
       { id: "admin/site-running-costs", name: "Site costs", icon: Receipt },
     ],
   },
