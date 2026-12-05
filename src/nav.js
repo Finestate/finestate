@@ -27,10 +27,10 @@ export const NAV = [
       { id: "admin/integrations", name: "(Required)" },
     ],
   },
-  // Cost management: Cash flow and Site costs; both keep their old route ids so access lists still match.
+  // Costs: Cash flow and Site costs; both keep their old route ids so access lists still match.
   {
     id: "costs",
-    name: "Cost management",
+    name: "Costs",
     icon: CreditCard,
     children: [
       { id: "costs/monthly", name: "Cash flow", icon: CreditCard },
