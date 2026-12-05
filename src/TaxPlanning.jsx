@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { GripVertical, Trash2 } from "lucide-react";
+import { ChevronDown, GripVertical, Trash2 } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 
 // Tax planning: a numbered list of steps, then the assets tax strategy in one cell.
 // Saved in Supabase admin_docs, never in the code.
 const DOC_ID = "tax-planning";
 const BAR_BG = "#F2C46D"; // the same gold title bar as the Site costs tables
+const SUB_BG = "#FFE4B3"; // a lighter gold for the sub headers
 const head = "text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900";
 const txt = "text-[11px] leading-[15px] text-neutral-900";
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -29,17 +30,20 @@ function Grow({ value, onChange, minRows = 1 }) {
 }
 
 export default function TaxPlanning() {
-  const [doc, setDoc] = useState({ steps: [], strategy: "" });
+  const [doc, setDoc] = useState({ steps: [], strategy: "", strat: [] });
   const [ready, setReady] = useState(false);
-  const [confirm, setConfirm] = useState(null); // the step waiting on Delete or Cancel
-  const [drag, setDrag] = useState(null);
-  const [over, setOver] = useState(null);
+  const [confirm, setConfirm] = useState(null); // { msg, run } waiting on Delete or Cancel
+  const [drag, setDrag] = useState(null); // { key, from }
+  const [over, setOver] = useState(null); // { key, at }
+  const [addOpen, setAddOpen] = useState(null); // the list whose Add menu is open
   const timer = useRef(null);
 
   useEffect(() => {
     supabase.from("admin_docs").select("data").eq("id", DOC_ID).maybeSingle().then(({ data }) => {
       const d = data?.data || {};
-      setDoc({ steps: Array.isArray(d.steps) ? d.steps : [], strategy: d.strategy || "" });
+      // The strategy: sub headers and rows in one list. Its first single cell becomes its first row.
+      const strat = Array.isArray(d.strat) ? d.strat : d.strategy ? [{ id: newId(), kind: "row", text: d.strategy }] : [];
+      setDoc({ steps: Array.isArray(d.steps) ? d.steps : [], strategy: d.strategy || "", strat });
       setReady(true);
     });
   }, []);
@@ -55,16 +59,91 @@ export default function TaxPlanning() {
   };
   const setSteps = (steps) => save({ ...doc, steps });
 
-  const moveTo = (from, to) => {
-    if (from == null || to == null || from === to) return;
-    const list = [...doc.steps];
-    const [it] = list.splice(from, 1);
-    list.splice(to > from ? to - 1 : to, 0, it);
-    setSteps(list);
+  const moved = (list, from, to) => {
+    if (from == null || to == null || from === to) return list;
+    const out = [...list];
+    const [it] = out.splice(from, 1);
+    out.splice(to > from ? to - 1 : to, 0, it);
+    return out;
   };
+  const setStrat = (strat) => save({ ...doc, strat });
+
+  // Rows of one list: numbered or not, each moved by its grip and binned with a warning.
+  // Rows only move inside their own list.
+  // With `menu`, Add opens a choice of a sub header or a row; a sub header sits on a lighter gold.
+  const rowList = (key, items, setItems, numbered, what, menu) => (
+    <>
+      {items.map((s, i) => (
+        <div
+          key={s.id}
+          onDragOver={(e) => { if (drag?.key !== key) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setOver({ key, at: e.clientY < r.top + r.height / 2 ? i : i + 1 }); }}
+          onDrop={() => { if (drag?.key === key && over?.key === key) setItems(moved(items, drag.from, over.at)); setDrag(null); setOver(null); }}
+          className="relative flex items-stretch border-t border-black"
+          style={s.kind === "sub" ? { backgroundColor: SUB_BG } : undefined}
+        >
+          {drag?.key === key && over?.key === key && over.at === i && <div className="absolute inset-x-0 top-0 h-[2px] bg-[#0f766e]" />}
+          {drag?.key === key && over?.key === key && over.at === i + 1 && i === items.length - 1 && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#0f766e]" />}
+          {numbered && <span className={`w-8 shrink-0 border-r border-black px-2 pt-[3px] pb-[2px] text-right font-bold ${txt}`}>{i + 1}.</span>}
+          <div className="min-w-0 flex-1 px-2 pt-[3px] pb-[2px]">
+            {s.kind === "sub" ? (
+              <input
+                value={s.text || ""}
+                onChange={(e) => setItems(items.map((x) => (x.id === s.id ? { ...x, text: e.target.value } : x)))}
+                placeholder="Sub header"
+                className={`block w-full bg-transparent outline-none placeholder:normal-case placeholder:font-normal placeholder:text-neutral-400 ${head}`}
+              />
+            ) : (
+              <Grow value={s.text || ""} onChange={(t) => setItems(items.map((x) => (x.id === s.id ? { ...x, text: t } : x)))} />
+            )}
+          </div>
+          <span className="flex shrink-0 items-start gap-2 border-l border-black px-2 pt-[5px] pb-[4px]">
+            <span
+              draggable
+              onDragStart={() => setDrag({ key, from: i })}
+              onDragEnd={() => { setDrag(null); setOver(null); }}
+              title="Drag to move"
+              className="cursor-grab text-neutral-900"
+            >
+              <GripVertical size={11} />
+            </span>
+            <button onClick={() => setConfirm({ msg: `Delete this ${s.kind === "sub" ? "sub header" : what}?`, run: () => setItems(items.filter((x) => x.id !== s.id)) })} title="Remove" className="text-neutral-900 hover:text-[#C1440E]">
+              <Trash2 size={11} />
+            </button>
+          </span>
+        </div>
+      ))}
+      {menu ? (
+        <div className="relative border-t border-black">
+          <button onClick={() => setAddOpen(addOpen === key ? null : key)} className="flex h-[21px] items-center gap-0.5 px-2 text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57]">
+            Add <ChevronDown size={11} strokeWidth={3} className={`transition-transform ${addOpen === key ? "rotate-180" : ""}`} />
+          </button>
+          {addOpen === key && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setAddOpen(null)} />
+              <div className="absolute left-2 top-full z-50 border border-black bg-white text-[11px] text-neutral-900 shadow">
+                <button onClick={() => { setItems([...items, { id: newId(), kind: "row", text: "" }]); setAddOpen(null); }} className="block h-[21px] w-full whitespace-nowrap px-2 text-left hover:bg-[#FFE4B3]">
+                  Row
+                </button>
+                <button onClick={() => { setItems([...items, { id: newId(), kind: "sub", text: "" }]); setAddOpen(null); }} className="block h-[21px] w-full whitespace-nowrap border-t border-black px-2 text-left hover:bg-[#FFE4B3]">
+                  Sub header
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
+        <button
+          onClick={() => setItems([...items, { id: newId(), text: "" }])}
+          className="flex h-[21px] w-full items-center border-t border-black px-2 text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57]"
+        >
+          Add
+        </button>
+      )}
+    </>
+  );
 
   const bar = (title) => (
-    <div className="flex h-[21px] items-center border-b border-black pl-2" style={{ backgroundColor: BAR_BG }}>
+    <div className="flex h-[21px] items-center pl-2" style={{ backgroundColor: BAR_BG }}>
       <span className={head}>{title}</span>
     </div>
   );
@@ -76,58 +155,22 @@ export default function TaxPlanning() {
       {/* Steps: numbered lines, added one at a time, moved by the grip, binned with a warning. */}
       <div className="border border-black bg-white shadow-sm">
         {bar("Steps")}
-        {doc.steps.map((s, i) => (
-          <div
-            key={s.id}
-            onDragOver={(e) => { if (drag == null) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setOver(e.clientY < r.top + r.height / 2 ? i : i + 1); }}
-            onDrop={() => { moveTo(drag, over); setDrag(null); setOver(null); }}
-            className={`relative flex items-stretch ${i ? "border-t border-black" : ""}`}
-          >
-            {over === i && drag != null && <div className="absolute inset-x-0 top-0 h-[2px] bg-[#0f766e]" />}
-            {over === i + 1 && drag != null && i === doc.steps.length - 1 && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#0f766e]" />}
-            <span className={`w-8 shrink-0 px-2 pt-[3px] pb-[2px] text-right font-bold ${txt}`}>{i + 1}.</span>
-            <div className="min-w-0 flex-1 border-l border-black px-2 pt-[3px] pb-[2px]">
-              <Grow value={s.text || ""} onChange={(t) => setSteps(doc.steps.map((x) => (x.id === s.id ? { ...x, text: t } : x)))} />
-            </div>
-            <span className="flex shrink-0 items-start gap-2 border-l border-black px-2 pt-[5px] pb-[4px]">
-              <span
-                draggable
-                onDragStart={() => setDrag(i)}
-                onDragEnd={() => { setDrag(null); setOver(null); }}
-                title="Drag to move"
-                className="cursor-grab text-neutral-900"
-              >
-                <GripVertical size={11} />
-              </span>
-              <button onClick={() => setConfirm(s.id)} title="Remove" className="text-neutral-900 hover:text-[#C1440E]">
-                <Trash2 size={11} />
-              </button>
-            </span>
-          </div>
-        ))}
-        <button
-          onClick={() => setSteps([...doc.steps, { id: newId(), text: "" }])}
-          className={`flex h-[21px] w-full items-center px-2 text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57] ${doc.steps.length ? "border-t border-black" : ""}`}
-        >
-          Add
-        </button>
+        {rowList("steps", doc.steps, setSteps, true, "step")}
       </div>
 
-      {/* Assets tax strategy: one cell for now. */}
+      {/* Assets tax strategy: sub headers and rows in one list, each moved and binned. */}
       <div className="border border-black bg-white shadow-sm">
         {bar("Assets tax strategy")}
-        <div className="px-2 pt-[3px] pb-[2px]">
-          <Grow value={doc.strategy} onChange={(t) => save({ ...doc, strategy: t })} />
-        </div>
+        {rowList("strat", doc.strat, setStrat, false, "row", true)}
       </div>
 
       {confirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" onClick={() => setConfirm(null)}>
           <div className="w-full max-w-sm border-[5px] bg-white p-6 text-center shadow-2xl" style={{ borderColor: "#C1440E" }} onClick={(e) => e.stopPropagation()}>
-            <p className="text-[14px] font-bold uppercase tracking-[0.06em] text-neutral-900">Delete this step?</p>
+            <p className="text-[14px] font-bold uppercase tracking-[0.06em] text-neutral-900">{confirm.msg}</p>
             <div className="mt-5 flex justify-center gap-3 text-[12px] font-bold uppercase tracking-wide">
               <button
-                onClick={() => { setSteps(doc.steps.filter((x) => x.id !== confirm)); setConfirm(null); }}
+                onClick={() => { confirm.run(); setConfirm(null); }}
                 className="border-2 px-5 py-1.5 text-white transition-opacity hover:opacity-80"
                 style={{ backgroundColor: "#C1440E", borderColor: "#C1440E" }}
               >
