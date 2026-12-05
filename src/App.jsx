@@ -93,58 +93,29 @@ function Sidebar({ route, onGo, allowed }) {
       }
     >
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4 pt-2">
-        {NAV.map((sec) => {
-          const Icon = sec.icon;
-          if (!sec.children) {
-            const locked = !can(sec.id);
-            return (
-              <button
-                key={sec.id}
-                disabled={locked}
-                onClick={() => { setOpenId(null); onGo(sec.id); }}
-                className={
-                  locked
-                    ? "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-[13px] font-semibold uppercase tracking-wide text-neutral-300 cursor-not-allowed"
-                    : sectionCls(route === sec.id)
-                }
-              >
-                <Icon size={16} className="shrink-0" />
-                <span className="flex-1 text-left">{sec.name}</span>
-              </button>
-            );
-          }
-          const isOpen = openId === sec.id;
-          const parentActive = sec.children.some((c) => c.id === route);
+        {/* One flat list: no section headers, each page named "Section: Page". */}
+        {NAV.flatMap((sec) => (sec.children ? sec.children.map((ch) => ({ ...ch, name: `${sec.name}: ${ch.name}`, icon: ch.icon || sec.icon })) : [sec])).map((ch) => {
+          const Icon = ch.icon;
+          // A page link outside the app follows the admin Users access.
+          const locked = !can(ch.href ? "admin/users" : ch.id);
           return (
-            <div key={sec.id}>
-              <button onClick={() => toggle(sec)} className={sectionCls(parentActive)}>
-                <Icon size={16} className="shrink-0" />
-                <span className="flex-1 text-left">{sec.name}</span>
-                <ChevronDown
-                  size={14}
-                  className={"shrink-0 transition-transform " + (isOpen ? "rotate-180" : "")}
-                />
-              </button>
-              {isOpen && (
-                <div className="mt-0.5 flex flex-col">
-                  {sec.children.map((ch) => {
-                    // A page link outside the app follows the admin Users access.
-                    const locked = !can(ch.href ? "admin/users" : ch.id);
-                    return (
-                      <button
-                        key={ch.id}
-                        disabled={locked}
-                        title={locked ? "No access" : undefined}
-                        onClick={() => { if (ch.href) { window.open(ch.href, "_blank", "noopener"); return; } setOpenId(sec.id); onGo(ch.id); }}
-                        className={subCls(route === ch.id, locked)}
-                      >
-                        <span className="text-left">{ch.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <button
+              key={ch.id}
+              disabled={locked}
+              title={locked ? "No access" : undefined}
+              onClick={() => { if (ch.href) { window.open(ch.href, "_blank", "noopener"); return; } onGo(ch.id); }}
+              className={
+                "w-full flex items-center gap-2 px-2 py-1 rounded-md text-[11px] font-semibold uppercase text-left transition-colors " +
+                (locked
+                  ? "text-neutral-300 cursor-not-allowed"
+                  : route === ch.id
+                  ? "text-[#9c7c33] bg-[#c2a15a]/10 cursor-pointer"
+                  : "text-neutral-500 hover:text-neutral-900 hover:bg-black/[0.04] cursor-pointer")
+              }
+            >
+              {Icon && <Icon size={13} className="shrink-0" />}
+              <span className="flex-1 text-left">{ch.name}</span>
+            </button>
           );
         })}
       </nav>
