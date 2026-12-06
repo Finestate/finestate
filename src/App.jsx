@@ -335,11 +335,10 @@ export default function App() {
             {route === "tax-planning" && <TaxPlanning />}
             {route === "admin/users" && isAdmin && <Logins myId={profile.id} />}
             {route === "admin/integrations" && <Integrations />}
-            {/* Calculations, with the Knowledge table under it. The old Funnel and Knowledge links land here too. */}
+            {/* Calculations only; the Knowledge table under it is taken off. The old Funnel and Knowledge links land here too. */}
             {(route === "investing/calculations" || route === "investing/funnel" || route === "assets/investing") && (
               <div className="flex flex-col gap-3">
                 <Calculations />
-                <KnowledgeFeeds />
               </div>
             )}
             {route === "investing/opportunities" && <Opportunities />}
