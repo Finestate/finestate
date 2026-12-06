@@ -804,7 +804,7 @@ export default function Planning() {
   // Whether the Notes dropdown at the top of Today is open, kept in this browser.
   const [notesOpen, setNotesOpenRaw] = useState(() => { try { return localStorage.getItem("planning-today-notes-open") === "1"; } catch { return false; } });
   const setNotesOpen = (v) => { setNotesOpenRaw(v); try { localStorage.setItem("planning-today-notes-open", v ? "1" : "0"); } catch {} };
-  const [cols, setCols] = useState({ errands: [], hf: [], notes: "", scratch: "", quicks: [], temp: "", toplines: [], todayNotes: {}, titles: {}, reds: {} });
+  const [cols, setCols] = useState({ errands: [], hf: [], notes: "", scratch: "", control: "", quicks: [], temp: "", toplines: [], todayNotes: {}, titles: {}, reds: {} });
   useEffect(() => {
     supabase
       .from("admin_docs")
@@ -814,7 +814,7 @@ export default function Planning() {
       .then(({ data }) => {
         const d = data?.data;
         // A column added later starts empty rather than undefined.
-        if (d) setCols({ errands: d.errands || [], hf: d.hf || [], notes: d.notes || "", scratch: d.scratch || "", quicks: d.quicks || [], temp: d.temp || "", toplines: Array.isArray(d.toplines) ? d.toplines : [{ id: newId(), text: "" }], todayNotes: d.todayNotes || {}, titles: d.titles || {}, reds: d.reds || {} });
+        if (d) setCols({ errands: d.errands || [], hf: d.hf || [], notes: d.notes || "", scratch: d.scratch || "", control: d.control || "", quicks: d.quicks || [], temp: d.temp || "", toplines: Array.isArray(d.toplines) ? d.toplines : [{ id: newId(), text: "" }], todayNotes: d.todayNotes || {}, titles: d.titles || {}, reds: d.reds || {} });
       });
   }, []);
   const saveCols = (next) => {
@@ -1256,7 +1256,7 @@ export default function Planning() {
     <EditTitle key={key} text={cols.titles?.[key] || def} onSave={(t) => saveCols({ ...cols, titles: { ...(cols.titles || {}), [key]: t } })} />
   );
   const saveTodayNote = (k, html) => saveCols({ ...cols, todayNotes: { ...(cols.todayNotes || {}), [k]: html } });
-  const keepNotes = (b, html) => (b === "scratch" ? saveCols({ ...cols, scratch: html }) : b.startsWith("tn-") ? saveTodayNote(b.slice(3), html) : saveNotes(b, html));
+  const keepNotes = (b, html) => (b === "scratch" || b === "control" ? saveCols({ ...cols, [b]: html }) : b.startsWith("tn-") ? saveTodayNote(b.slice(3), html) : saveNotes(b, html));
   const noteCmd = (b, cmd) => {
     const el = noteRefs.current[b];
     if (!el) return;
@@ -2634,8 +2634,8 @@ export default function Planning() {
         {/* Master's notes on the far right: one box per board, each with its own title and tools.
             Master keeps the old free field; each company box is that board's own notes. */}
         <div className="order-5 col-start-4 row-span-3 row-start-1 flex min-w-0 flex-col gap-1.5 self-stretch">
-          {[["scratch", "Master"], ["silx", "Silx"], ["says", "Says"], ["servefast", "Servefast"], ["fin", "Finestate"]].map(([k, label]) => {
-            const ink = k === "scratch" ? "note-scratch" : `note-${k}`;
+          {[["control", "Control checks"], ["scratch", "Master"], ["silx", "Silx"], ["says", "Says"], ["servefast", "Servefast"], ["fin", "Finestate"]].map(([k, label]) => {
+            const ink = `note-${k}`;
             return (
               <div key={k} className={`${isRed(ink) ? "ink-red " : ""}flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
                 <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
@@ -2656,10 +2656,10 @@ export default function Planning() {
                 </div>
                 <RichLine
                   key={`mnotes-${k}`}
-                  plainBack={k === "scratch"}
-                  html={k === "scratch" ? cols.scratch || "" : boards[k]?.notes || ""}
+                  plainBack={k === "scratch" || k === "control"}
+                  html={k === "scratch" || k === "control" ? cols[k] || "" : boards[k]?.notes || ""}
                   innerRef={(el) => { noteRefs.current[k] = el; }}
-                  onInput={(html) => (k === "scratch" ? saveCols({ ...cols, scratch: html }) : saveNotes(k, html))}
+                  onInput={(html) => (k === "scratch" || k === "control" ? saveCols({ ...cols, [k]: html }) : saveNotes(k, html))}
                   className="rich-line block min-h-[15px] w-full whitespace-pre-wrap break-words text-[11px] font-semibold leading-[15px] text-neutral-700 outline-none"
                 />
               </div>
