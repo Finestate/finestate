@@ -80,8 +80,9 @@ function MeetWhen({ date, time, onChange }) {
                 <button key={x} type="button" onClick={() => onChange(picked, `${curH || "09"}:${x}`)} className={pill(curH != null && curH !== "" && (curM || "00") === x)} style={curH && (curM || "00") === x ? on : undefined}>:{x}</button>
               ))}
             </div>
-            {/* Set closes it; each pick is already saved. */}
-            <div className="flex justify-end pt-1.5">
+            {/* No time: the date alone, with any time cleared. Set closes it; each pick is already saved. */}
+            <div className="flex items-center justify-between pt-1.5">
+              <button type="button" onClick={() => onChange(picked, "")} className={`rounded px-2 leading-[17px] ${pill(!curH)}`} style={!curH ? on : undefined}>No time</button>
               <button type="button" onClick={close} className="rounded px-3 text-[11px] font-bold leading-[17px] text-white hover:opacity-80" style={{ backgroundColor: "#9c7c33" }}>Set</button>
             </div>
           </div>
