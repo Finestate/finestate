@@ -32,7 +32,8 @@ export function parseDate(s) {
 
 // The same picker used on the other sites, in Finestate's gold.
 // `markToday`: today's date wears a thin red ring with red figures (the meeting setup uses it).
-export function DatePicker({ value, onPick, onClose, anchor, bg = "#ffffff", markToday = false, mondayFirst = false }) {
+// `onClear`, when given and a date is set, adds a No date button that takes the date away.
+export function DatePicker({ value, onPick, onClose, anchor, bg = "#ffffff", markToday = false, mondayFirst = false, onClear = null }) {
   const sel = parseDate(value);
   const now = new Date();
   const [view, setView] = useState(() => (sel ? { y: sel.y, m: sel.m } : { y: now.getFullYear(), m: now.getMonth() }));
@@ -88,6 +89,11 @@ export function DatePicker({ value, onPick, onClose, anchor, bg = "#ffffff", mar
             );
           })}
         </div>
+        {onClear && sel && (
+          <div className="mt-1.5 flex border-t border-neutral-200 pt-1.5">
+            <button type="button" onClick={onClear} className="rounded px-2 text-[11px] leading-[17px] text-neutral-700 hover:bg-white">No date</button>
+          </div>
+        )}
       </div>
     </>
   );
