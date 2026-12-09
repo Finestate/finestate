@@ -102,7 +102,7 @@ function Sidebar({ route, onGo, allowed }) {
           return (
             <Fragment key={ch.id}>
             {/* A slightly heavier line where a new section starts. */}
-            {ch.rule && <div className="my-1 h-[2px] bg-black/40" />}
+            {ch.rule && <div className="my-1 h-[2px] bg-[#C9A24D]" />}
             <button
               disabled={locked}
               title={locked ? "No access" : undefined}
