@@ -112,7 +112,7 @@ function Sidebar({ route, onGo, allowed }) {
                 (locked
                   ? "text-neutral-300 cursor-not-allowed"
                   : route === ch.id
-                  ? "text-[#9c7c33] bg-[#c2a15a]/10 cursor-pointer"
+                  ? "text-[#7a5f22] bg-[#c2a15a]/30 cursor-pointer"
                   : "text-neutral-500 hover:text-neutral-900 hover:bg-black/[0.04] cursor-pointer")
               }
             >
