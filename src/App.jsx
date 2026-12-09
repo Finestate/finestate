@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import {
   Wallet,
   CreditCard,
@@ -95,13 +95,15 @@ function Sidebar({ route, onGo, allowed }) {
     >
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4 pt-2">
         {/* One flat list: no section headers, each page named "Section: Page". */}
-        {NAV.flatMap((sec) => (sec.children ? sec.children.map((ch) => ({ ...ch, name: `${sec.name}: ${ch.name}`, icon: ch.icon || sec.icon })) : [sec])).map((ch) => {
+        {NAV.flatMap((sec, si) => (sec.children ? sec.children.map((ch, ci) => ({ ...ch, name: `${sec.name}: ${ch.name}`, icon: ch.icon || sec.icon, rule: si > 0 && ci === 0 })) : [{ ...sec, rule: si > 0 }])).map((ch) => {
           const Icon = ch.icon;
           // A page link outside the app follows the admin Users access.
           const locked = !can(ch.href ? "admin/users" : ch.id);
           return (
+            <Fragment key={ch.id}>
+            {/* A slightly heavier line where a new section starts. */}
+            {ch.rule && <div className="my-1 h-[2px] bg-black/40" />}
             <button
-              key={ch.id}
               disabled={locked}
               title={locked ? "No access" : undefined}
               onClick={() => { if (ch.href) { window.open(ch.href, "_blank", "noopener"); return; } onGo(ch.id); }}
@@ -117,6 +119,7 @@ function Sidebar({ route, onGo, allowed }) {
               {Icon && <Icon size={13} className="shrink-0" />}
               <span className="flex-1 text-left">{ch.name}</span>
             </button>
+            </Fragment>
           );
         })}
       </nav>
