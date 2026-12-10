@@ -2100,7 +2100,7 @@ export default function Planning() {
                                     };
                                     return (
                                       <span onClick={step} title="Next reminder" className="cursor-pointer">
-                                        Reviewall{at > 0 && <>: {list[at - 1]}</>}
+                                        <span className="text-neutral-900">Reviewall{at > 0 && ":"}</span>{at > 0 && <> {list[at - 1]}</>}
                                       </span>
                                     );
                                   })()}
