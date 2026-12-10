@@ -2086,20 +2086,23 @@ export default function Planning() {
                               {/* Reminders no longer tick onto the line: only Reviewall does, and a click on it opens the viewer. */}
                               {b === "master" && line.reviewall && (
                                 <div className={`order-3 text-[11px] font-semibold leading-[15px] text-[#B01E2F] ${hasMeet || yRow.length ? rule : ""}`}>
-                                  {/* Plain red. A click on Reviewall opens or closes it. Open, the reminders follow
-                                      after a colon, one at a time: each click on one moves to the next, round and round. */}
-                                  <span
-                                    onClick={(e) => { e.stopPropagation(); const k = `${b}-${idx}`; setRevOpen(revOpen === k ? null : k); }}
-                                    title={revOpen === `${b}-${idx}` ? "Close the reminders" : "Show the reminders"}
-                                    className="cursor-pointer"
-                                  >
-                                    Reviewall
-                                  </span>
-                                  {revOpen === `${b}-${idx}` && (() => {
+                                  {/* Plain red. Each click on the row steps on: blank first, then the reminders one by
+                                      one after a colon, then back to blank, round and round. */}
+                                  {(() => {
+                                    const k = `${b}-${idx}`;
                                     const list = reminderList();
-                                    if (!list.length) return ": No reminders";
-                                    const at = Math.min(Math.max(0, revAt), list.length - 1);
-                                    return (<>: <span onClick={(e) => { e.stopPropagation(); setRevAt((at + 1) % list.length); }} title="Next reminder" className="cursor-pointer">{list[at]}</span></>);
+                                    const at = revOpen === k ? Math.min(Math.max(0, revAt), list.length) : 0;
+                                    const step = (e) => {
+                                      e.stopPropagation();
+                                      const next = (at + 1) % (list.length + 1);
+                                      setRevAt(next);
+                                      setRevOpen(next ? k : null);
+                                    };
+                                    return (
+                                      <span onClick={step} title="Next reminder" className="cursor-pointer">
+                                        Reviewall{at > 0 && <>: {list[at - 1]}</>}
+                                      </span>
+                                    );
                                   })()}
                                 </div>
                               )}
