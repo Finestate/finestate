@@ -102,7 +102,7 @@ function Sidebar({ route, onGo, allowed }) {
           return (
             <Fragment key={ch.id}>
             {/* A slightly heavier line where a new section starts. */}
-            {ch.rule && <div className="my-1 h-[2px] bg-[#C9A24D]" />}
+            {ch.rule && <div className="my-1 h-[2px] bg-[#BD9553]" />}
             <button
               disabled={locked}
               title={locked ? "No access" : undefined}
@@ -113,7 +113,7 @@ function Sidebar({ route, onGo, allowed }) {
                   ? "text-neutral-300 cursor-not-allowed"
                   : route === ch.id
                   ? "text-[#7a5f22] bg-[#c2a15a]/30 cursor-pointer"
-                  : "text-neutral-500 hover:text-neutral-900 hover:bg-black/[0.04] cursor-pointer")
+                  : "text-black hover:bg-black/[0.06] cursor-pointer")
               }
             >
               {Icon && <Icon size={13} className="shrink-0" />}
