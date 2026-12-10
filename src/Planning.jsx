@@ -227,7 +227,7 @@ const fixCode = (s) => addBrackets(s);
 const emptyLine = () => ({ codes: [], meetings: [], fills: {} });
 // Older saves held a bare array of codes.
 const normaliseLine = (l) =>
-  Array.isArray(l) ? { codes: l, meetings: [], fills: {} } : { codes: l?.codes || [], meetings: l?.meetings || [], fills: l?.fills || {}, extras: l?.extras || {} };
+  Array.isArray(l) ? { codes: l, meetings: [], fills: {} } : { codes: l?.codes || [], meetings: l?.meetings || [], fills: l?.fills || {}, extras: l?.extras || {}, ...(l?.reviewall ? { reviewall: true } : {}) };
 
 // Insert options: the bottom of the table can start a new section, a section's own
 // add bar only offers the two row kinds that live inside it.
@@ -1826,6 +1826,15 @@ export default function Planning() {
   // as in AB-SC-FI-CU. What is in brackets shows on hover; the picker below is unchanged
   // and anything typed in brackets stays saved.
   // The hyper-prios lead, together in one small soft-gold box, same weight as the rest.
+  // Reviewall: the one tickable reminder. On the day line a click opens a viewer that
+  // walks the reminders one at a time. Which line has it open, and where it stands, are
+  // remembered in this browser.
+  const [revOpen, setRevOpenRaw] = useState(() => { try { return localStorage.getItem("daily-review-open") || null; } catch { return null; } });
+  const [revAt, setRevAtRaw] = useState(() => { try { return Number(localStorage.getItem("daily-review-at")) || 0; } catch { return 0; } });
+  const setRevOpen = (v) => { setRevOpenRaw(v); try { v ? localStorage.setItem("daily-review-open", v) : localStorage.removeItem("daily-review-open"); } catch {} };
+  const setRevAt = (n) => { setRevAtRaw(n); try { localStorage.setItem("daily-review-at", String(n)); } catch {} };
+  // The reminders as the viewer shows them: empty brackets left off.
+  const reminderList = () => (boards.master?.points?.errand || []).map((p) => String(p.code || "").replace(/\s*\(\s*\)\s*$/, "").trim()).filter(Boolean);
   // Which sub lists are open on the day lines. Remembered in this browser.
   const [subOpen, setSubOpenRaw] = useState(() => {
     try {
@@ -2074,7 +2083,18 @@ export default function Planning() {
                             const yRow = [...own, ...rest].filter((c) => !errandCol.includes(c));
                             return (<>
                               {yRow.length > 0 && <div className={`order-2 ${hasMeet ? rule : ""}`}>{renderCodeLine(b, yRow, "#171717", idx, subs)}</div>}
-                              {errandCol.length > 0 && <div className={`order-3 ${hasMeet || yRow.length ? rule : ""}`}>{renderCodeLine(b, errandCol, "#171717", idx, subs)}</div>}
+                              {/* Reminders no longer tick onto the line: only Reviewall does, and a click on it opens the viewer. */}
+                              {b === "master" && line.reviewall && (
+                                <div className={`order-3 ${hasMeet || yRow.length ? rule : ""}`}>
+                                  <span
+                                    onClick={(e) => { e.stopPropagation(); const k = `${b}-${idx}`; setRevOpen(revOpen === k ? null : k); }}
+                                    title={revOpen === `${b}-${idx}` ? "Close the reminders" : "Show the reminders"}
+                                    className={`cursor-pointer text-[11px] font-semibold leading-[15px] ${revOpen === `${b}-${idx}` ? "bg-[#9D00FF] text-white" : "text-[#9D00FF]"}`}
+                                  >
+                                    Reviewall
+                                  </span>
+                                </div>
+                              )}
                             </>);
                           })()}
                         </>
@@ -2112,6 +2132,20 @@ export default function Planning() {
               )}
             </div>
 
+            {/* Reviewall's viewer: one reminder at a time, arrows to step through, purple like the sub lists. */}
+            {b === "master" && line.reviewall && revOpen === `${b}-${idx}` && (() => {
+              const list = reminderList();
+              if (!list.length) return <div className="-mt-[2px] px-2 pb-[3px] text-[11px] leading-[15px] text-[#9D00FF]">No reminders</div>;
+              const at = Math.min(Math.max(0, revAt), list.length - 1);
+              return (
+                <div className="-mt-[2px] flex items-start gap-1 px-2 pb-[3px] text-[11px] font-semibold leading-[15px] text-[#9D00FF]">
+                  <button onClick={() => setRevAt((at - 1 + list.length) % list.length)} title="Previous" className="flex h-[15px] shrink-0 items-center hover:opacity-70"><ChevronLeft size={12} strokeWidth={3} /></button>
+                  <span className="shrink-0 tabular-nums">{at + 1}/{list.length}</span>
+                  <button onClick={() => setRevAt((at + 1) % list.length)} title="Next" className="flex h-[15px] shrink-0 items-center hover:opacity-70"><ChevronRight size={12} strokeWidth={3} /></button>
+                  <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{list[at]}</span>
+                </div>
+              );
+            })()}
             {/* Open sub lists: just the point's lines, in purple, snug under the day line with no
                 gaps, on the same left edge as the words above. */}
             {(() => {
@@ -2257,6 +2291,23 @@ export default function Planning() {
                       )}
                       {/* A company board's Prios column holds two groups: Hyper-prios on top, then the
                           regular ones; points are dragged between them. */}
+                      {/* Reviewall: the fixed first reminder, set in by the system. Not editable, no
+                          brackets, and the only one in this column with a tick box. */}
+                      {b === "master" && col === "errand" && (
+                        <div className="flex items-start gap-1 rounded border border-neutral-300 bg-white py-0.5 pl-1 pr-1.5 text-[11px] font-semibold text-neutral-900">
+                          <span className="h-[15px] w-[11px] shrink-0" />
+                          <span className="flex h-[15px] shrink-0 items-center">
+                            <input
+                              type="checkbox"
+                              checked={!!line.reviewall}
+                              onChange={() => patchLine(b, idx, { reviewall: !line.reviewall })}
+                              className="block h-3 w-3 cursor-pointer"
+                              style={{ accentColor: GOLD, margin: 0 }}
+                            />
+                          </span>
+                          <span className="leading-[15px]">Reviewall</span>
+                        </div>
+                      )}
                       {colGroups(b, col).map((g, gIdx) => {
                         const list = points[g] || [];
                         return (
@@ -2311,7 +2362,8 @@ export default function Planning() {
                             )}
                           </span>
                           {/* Boxed to the line height so it sits dead centre on the words. */}
-                          <span className="flex h-[15px] shrink-0 items-center">
+                          {/* Reminders carry no tick box: only Reviewall, at the top, is ticked. */}
+                          {g !== "errand" && <span className="flex h-[15px] shrink-0 items-center">
                             <input
                               type="checkbox"
                               checked={line.codes.includes(tickKey(b, g, it.code))}
@@ -2319,7 +2371,7 @@ export default function Planning() {
                               className="block h-3 w-3 cursor-pointer"
                               style={{ accentColor: GOLD, margin: 0 }}
                             />
-                          </span>
+                          </span>}
                           {/* A long point runs on to the next line instead of being cut off. */}
                           <AutoTextarea
                             boxRef={(el) => { if (el && editing === it.id && document.activeElement !== el) el.focus(); }}
