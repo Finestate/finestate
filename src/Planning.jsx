@@ -2085,7 +2085,7 @@ export default function Planning() {
                               {yRow.length > 0 && <div className={`order-2 ${hasMeet ? rule : ""}`}>{renderCodeLine(b, yRow, "#171717", idx, subs)}</div>}
                               {/* Reminders no longer tick onto the line: only Reviewall does, and a click on it opens the viewer. */}
                               {b === "master" && line.reviewall && (
-                                <div className={`order-3 ${hasMeet || yRow.length ? rule : ""}`}>
+                                <div className={`order-3 text-[11px] leading-[15px] ${hasMeet || yRow.length ? rule : ""}`}>
                                   <span
                                     onClick={(e) => { e.stopPropagation(); const k = `${b}-${idx}`; setRevOpen(revOpen === k ? null : k); }}
                                     title={revOpen === `${b}-${idx}` ? "Close the reminders" : "Show the reminders"}
