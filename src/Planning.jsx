@@ -2085,14 +2085,22 @@ export default function Planning() {
                               {yRow.length > 0 && <div className={`order-2 ${hasMeet ? rule : ""}`}>{renderCodeLine(b, yRow, "#171717", idx, subs)}</div>}
                               {/* Reminders no longer tick onto the line: only Reviewall does, and a click on it opens the viewer. */}
                               {b === "master" && line.reviewall && (
-                                <div className={`order-3 text-[11px] leading-[15px] ${hasMeet || yRow.length ? rule : ""}`}>
+                                <div className={`order-3 text-[11px] font-semibold leading-[15px] text-[#B01E2F] ${hasMeet || yRow.length ? rule : ""}`}>
+                                  {/* Plain red. A click on Reviewall opens or closes it. Open, the reminders follow
+                                      after a colon, one at a time: each click on one moves to the next, round and round. */}
                                   <span
                                     onClick={(e) => { e.stopPropagation(); const k = `${b}-${idx}`; setRevOpen(revOpen === k ? null : k); }}
                                     title={revOpen === `${b}-${idx}` ? "Close the reminders" : "Show the reminders"}
-                                    className={`cursor-pointer text-[11px] font-semibold leading-[15px] ${revOpen === `${b}-${idx}` ? "bg-[#9D00FF] text-white" : "text-[#9D00FF]"}`}
+                                    className="cursor-pointer"
                                   >
                                     Reviewall
                                   </span>
+                                  {revOpen === `${b}-${idx}` && (() => {
+                                    const list = reminderList();
+                                    if (!list.length) return ": No reminders";
+                                    const at = Math.min(Math.max(0, revAt), list.length - 1);
+                                    return (<>: <span onClick={(e) => { e.stopPropagation(); setRevAt((at + 1) % list.length); }} title="Next reminder" className="cursor-pointer">{list[at]}</span></>);
+                                  })()}
                                 </div>
                               )}
                             </>);
@@ -2132,20 +2140,6 @@ export default function Planning() {
               )}
             </div>
 
-            {/* Reviewall's viewer: one reminder at a time, arrows to step through, purple like the sub lists. */}
-            {b === "master" && line.reviewall && revOpen === `${b}-${idx}` && (() => {
-              const list = reminderList();
-              if (!list.length) return <div className="-mt-[2px] px-2 pb-[3px] text-[11px] leading-[15px] text-[#9D00FF]">No reminders</div>;
-              const at = Math.min(Math.max(0, revAt), list.length - 1);
-              return (
-                <div className="-mt-[2px] flex items-start gap-1 px-2 pb-[3px] text-[11px] font-semibold leading-[15px] text-[#9D00FF]">
-                  <button onClick={() => setRevAt((at - 1 + list.length) % list.length)} title="Previous" className="flex h-[15px] shrink-0 items-center hover:opacity-70"><ChevronLeft size={12} strokeWidth={3} /></button>
-                  <span className="shrink-0 tabular-nums">{at + 1}/{list.length}</span>
-                  <button onClick={() => setRevAt((at + 1) % list.length)} title="Next" className="flex h-[15px] shrink-0 items-center hover:opacity-70"><ChevronRight size={12} strokeWidth={3} /></button>
-                  <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{list[at]}</span>
-                </div>
-              );
-            })()}
             {/* Open sub lists: just the point's lines, in purple, snug under the day line with no
                 gaps, on the same left edge as the words above. */}
             {(() => {
