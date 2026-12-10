@@ -2305,7 +2305,7 @@ export default function Planning() {
                               style={{ accentColor: GOLD, margin: 0 }}
                             />
                           </span>
-                          <span className="leading-[15px]">Reviewall</span>
+                          <span className="ink-text leading-[15px]">Reviewall</span>
                         </div>
                       )}
                       {colGroups(b, col).map((g, gIdx) => {
