@@ -2635,7 +2635,8 @@ export default function Planning() {
         {/* Master's notes on the far right: one box per board, each with its own title and tools.
             Master keeps the old free field; each company box is that board's own notes. */}
         <div className="order-5 col-start-4 row-span-3 row-start-1 flex min-w-0 flex-col gap-1.5 self-stretch">
-          {[["control", "Control checks"], ["scratch", "Master"], ["silx", "Silx"], ["says", "Says"], ["servefast", "Servefast"], ["fin", "Finestate"]].map(([k, label]) => {
+          {/* Only the one notes box now; the others stay saved, hidden. */}
+          {[["scratch", "Notes"]].map(([k, label]) => {
             const ink = `note-${k}`;
             return (
               <div key={k} className={`${isRed(ink) ? "ink-red " : ""}flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
