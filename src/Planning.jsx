@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, List, ChevronsRight, ChevronsLeft, X, GripVertical, Calendar, Download, ListPlus } from "lucide-react";
+import { Plus, Minus, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, List, ChevronsRight, ChevronsLeft, X, GripVertical, Calendar, Download, ListPlus } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { DatePicker, parseDate } from "./LegalDocuments.jsx";
 import MiniTimer from "./MiniTimer.jsx";
@@ -2254,6 +2254,22 @@ export default function Planning() {
                 {/* Finestate: Errands (its own column, right after Meetings), then Y. */}
                 {(b === "master" ? ["errand", "rest"] : ["core", "rest"]).map((col) => { const gi = col === "core" ? 0 : 1; const tail = col === "errand" ? "errand" : "rest"; return (
                   <div key={col} className={`${col === "rest" ? "order-3" : "order-2"} ${b === "master" ? (col === "rest" ? "col-start-2 row-span-3 row-start-1" : "col-start-3 row-start-1") : ""} ${isRed(`${b}-${col}`) ? "ink-red" : ""} relative min-w-0 self-stretch border-[3px] border-[#C1440E] p-1.5`}>
+                    {/* Purple plus, top right: opens every sub list in this box at once, then a minus shuts them all. */}
+                    {HYPER_ONLY.includes(b) && (() => {
+                      const gs = colGroups(b, col);
+                      const withSubs = gs.flatMap((g) => (points[g] || []).filter((p) => (p.subs || []).length));
+                      if (!withSubs.length) return null;
+                      const allOpen = withSubs.every((p) => !p.subsClosed);
+                      return (
+                        <button
+                          onClick={() => savePoints(b, { ...boards[b].points, ...Object.fromEntries(gs.map((g) => [g, (boards[b].points[g] || []).map((p) => ((p.subs || []).length ? { ...p, subsClosed: allOpen } : p))])) })}
+                          title={allOpen ? "Close all sub lists" : "Open all sub lists"}
+                          className="absolute right-1 top-1 z-10 flex items-center text-[#9D00FF] hover:opacity-70"
+                        >
+                          {allOpen ? <Minus size={12} strokeWidth={3} /> : <Plus size={12} strokeWidth={3} />}
+                        </button>
+                      );
+                    })()}
                     <div
                       className="flex h-full flex-col gap-1"
                       onDragOver={(e) => {
