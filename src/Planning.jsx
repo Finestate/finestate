@@ -110,30 +110,49 @@ function MeetForm({ anchor, init, onSave, onClose }) {
   const [f, setF] = useState(() => ({ name: "", location: "", date: "", time: "", permanent: false, ...init }));
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const save = () => { if (String(f.name).trim()) onSave({ ...f, name: f.name.trim(), location: String(f.location || "").trim() }); };
-  const keys = (e) => { if (e.key === "Enter") save(); if (e.key === "Escape") onClose(); };
-  const row = "grid h-[21px] grid-cols-[86px_1fr] items-center border-b border-neutral-200";
-  const label = "whitespace-nowrap text-[11px] font-bold text-neutral-500";
-  const field = "w-full min-w-0 rounded-sm bg-white px-1 text-[11px] font-semibold leading-[15px] text-neutral-700 outline-none";
+  const keys = (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } if (e.key === "Escape") onClose(); };
+  // It grows with what is typed, so it slides up whenever it would run off the foot of the screen.
+  const box = useRef(null);
+  const [top, setTop] = useState(anchor.top);
+  useEffect(() => {
+    if (box.current) setTop(Math.max(4, Math.min(anchor.top, window.innerHeight - 4 - box.current.offsetHeight)));
+  }, [f, anchor.top]);
+  const row = "grid min-h-[21px] grid-cols-[86px_minmax(0,1fr)] items-start border-b border-neutral-200 py-[2px]";
+  const label = "whitespace-nowrap text-[11px] font-bold leading-[15px] text-neutral-500";
+  // A long entry runs on to the next line, so all of it always shows.
+  const field = (k, first) => (
+    <span className="flex min-w-0 rounded-sm bg-white px-1 text-[11px] font-semibold leading-[15px] text-neutral-700">
+      <AutoTextarea
+        autoFocus={first}
+        onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+        value={f[k] || ""}
+        wrap="[overflow-wrap:anywhere]"
+        onChange={(e) => set(k, e.target.value.replace(/\r?\n/g, " "))}
+        onKeyDown={keys}
+        className="whitespace-pre-wrap bg-transparent leading-[15px] outline-none [overflow-wrap:anywhere]"
+      />
+    </span>
+  );
   return (
     <>
       {/* Only Save or the X closes it: a click outside keeps everything typed. */}
       <div className="fixed inset-0 z-[60]" />
-      <div className="fixed z-[65] w-64 rounded-lg border border-neutral-200 px-2 pb-2 pt-1 shadow-xl" style={{ top: anchor.top, left: anchor.left, backgroundColor: SETUP_BG }}>
+      <div ref={box} className="fixed z-[65] max-h-[calc(100vh-8px)] w-80 overflow-y-auto rounded-lg border border-neutral-200 px-2 pb-2 pt-1 shadow-xl" style={{ top, left: anchor.left, backgroundColor: SETUP_BG }}>
         <div className="flex h-[21px] items-center justify-between border-b border-neutral-200">
           <span className="text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-700">Meeting</span>
           <RedX onClick={onClose} />
         </div>
-        <div className={row}><span className={label}>Name</span><input autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} onKeyDown={keys} className={field} /></div>
-        <div className={row}><span className={label}>Location</span><input value={f.location || ""} onChange={(e) => set("location", e.target.value)} onKeyDown={keys} className={field} /></div>
+        <div className={row}><span className={label}>Name</span>{field("name", true)}</div>
+        <div className={row}><span className={label}>Location</span>{field("location", false)}</div>
         {!f.permanent && (
           <div className={row}><span className={label}>Date and time</span><span className="flex text-[11px] font-semibold text-neutral-700"><MeetWhen date={f.date} time={f.time} onChange={(d, t) => setF((x) => ({ ...x, date: d, time: t }))} /></span></div>
         )}
         <div className={row}>
           <span className={label}>Recurring</span>
-          <input type="checkbox" checked={!!f.permanent} onChange={(e) => set("permanent", e.target.checked)} className="block h-[10px] w-[10px] cursor-pointer" style={{ accentColor: "#C1440E", margin: 0 }} />
+          <input type="checkbox" checked={!!f.permanent} onChange={(e) => set("permanent", e.target.checked)} className="mt-[2px] block h-[10px] w-[10px] cursor-pointer" style={{ accentColor: "#C1440E" }} />
         </div>
         {/* What it will read as on the list. */}
-        <div className="truncate pt-1 text-[11px] font-semibold text-neutral-700">{meetLabel(f) || " "}</div>
+        <div className="whitespace-pre-wrap pt-1 text-[11px] font-semibold leading-[15px] [overflow-wrap:anywhere] text-neutral-700">{meetLabel(f) || " "}</div>
         <div className="flex justify-end gap-1.5 pt-1">
           <button type="button" onClick={save} disabled={!String(f.name).trim()} className="rounded px-2 text-[11px] font-bold leading-[17px] text-white disabled:opacity-40" style={{ backgroundColor: "#9c7c33" }}>Save</button>
         </div>
@@ -792,7 +811,7 @@ export default function Planning() {
     const r = e.currentTarget.getBoundingClientRect();
     const height = 170;
     const top = r.bottom + 4 + height > window.innerHeight ? Math.max(4, r.top - 4 - height) : r.bottom + 4;
-    setMeetForm({ b, id, anchor: { top, left: Math.max(4, Math.min(r.left, window.innerWidth - 264)) } });
+    setMeetForm({ b, id, anchor: { top, left: Math.max(4, Math.min(r.left, window.innerWidth - 328)) } });
   };
   // What is being dragged: a box from the picker, or a name already on a line.
   const [drag, setDrag] = useState(null);
