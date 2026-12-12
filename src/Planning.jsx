@@ -444,8 +444,10 @@ const HYPER_ONLY = ["silx", "says", "servefast", "fin"];
 // Which point groups a dropdown column holds, top to bottom.
 // Says Media splits each column into its brands: Says Media itself, then Says, then Dubai
 // Says. Dubai Says keeps the points it always had (the original groups).
-// The Says Media sections are set aside: only Says and Dubai Says show. Their entries stay saved.
-const BRAND_GROUPS = { says: { core: ["hyper", "saysHyper"], rest: ["rest", "saysRest"] } };
+// The Says Media and Says sections are set aside: only Dubai Says shows. Their entries stay saved.
+const BRAND_GROUPS = { says: { core: ["hyper"], rest: ["rest"] } };
+// Whether a group has a box in the dropdown; a set aside one stays off the day line too.
+const isShown = (b, g) => !BRAND_GROUPS[b] || [...BRAND_GROUPS[b].core, ...BRAND_GROUPS[b].rest].includes(g);
 const BRAND_LABELS = { mediaHyper: "Says Media", mediaRest: "Says Media", saysHyper: "Says", saysRest: "Says", hyper: "Dubai Says", rest: "Dubai Says" };
 const HYPER_GROUPS = ["mediaHyper", "saysHyper", "hyper"];
 // Says Media ticks each section on its own: the same name in Says Media, Says and Dubai Says
@@ -453,7 +455,7 @@ const HYPER_GROUPS = ["mediaHyper", "saysHyper", "hyper"];
 const SECTION_OF = { mediaHyper: "SM", mediaRest: "SM", saysHyper: "SY", saysRest: "SY", hyper: "DS", rest: "DS" };
 const tickKey = (b, g, code) => (BRAND_GROUPS[b] && SECTION_OF[g] ? `${SECTION_OF[g]}|${code}` : code);
 // The Says Media day line: one row per section, each with its short tag, prios first.
-const BRAND_ROWS = [["SY", ["saysHyper", "saysRest"]], ["DS", ["hyper", "rest"]]];
+const BRAND_ROWS = [["DS", ["hyper", "rest"]]];
 // "errand": Finestate's own Errands column, between Meetings and Y.
 const REST_GROUPS = ["errand", "mediaRest", "saysRest", "rest"];
 const colGroups = (b, col) => col === "errand" ? ["errand"] :
@@ -1907,8 +1909,8 @@ export default function Planning() {
         const open = boards[b].open === idx;
         const { meetings, points } = boards[b];
         // Selected points keep their group on the line: meetings, core codes, then the rest.
-        const coreCodes = [...HYPER_GROUPS, "core"].flatMap((g) => (points[g] || []).filter((it) => String(it.code || "").trim() && line.codes.includes(tickKey(b, g, it.code)))).map((it) => it.code);
-        const restCodes = REST_GROUPS.flatMap((g) => (points[g] || []).filter((it) => String(it.code || "").trim() && line.codes.includes(tickKey(b, g, it.code)))).map((it) => it.code);
+        const coreCodes = [...HYPER_GROUPS, "core"].filter((g) => isShown(b, g)).flatMap((g) => (points[g] || []).filter((it) => String(it.code || "").trim() && line.codes.includes(tickKey(b, g, it.code)))).map((it) => it.code);
+        const restCodes = REST_GROUPS.filter((g) => isShown(b, g)).flatMap((g) => (points[g] || []).filter((it) => String(it.code || "").trim() && line.codes.includes(tickKey(b, g, it.code)))).map((it) => it.code);
         return (
           // A heavy rule between today and the next day, so the two never blur.
           // Only the pair needs a rule between them; a single line already sits under
@@ -2146,7 +2148,7 @@ export default function Planning() {
             {/* Open sub lists: just the point's lines, in purple, snug under the day line with no
                 gaps, on the same left edge as the words above. */}
             {(() => {
-              const lists = MEETING_BOARDS.includes(b) ? [] : [...HYPER_GROUPS, "core", ...REST_GROUPS].flatMap((g) => (boards[b].points[g] || []).filter((it) => line.codes.includes(tickKey(b, g, it.code)) && subsOf(it).length && subOpen.includes(`${b}-${idx}-${it.id}`)));
+              const lists = MEETING_BOARDS.includes(b) ? [] : [...HYPER_GROUPS, "core", ...REST_GROUPS].filter((g) => isShown(b, g)).flatMap((g) => (boards[b].points[g] || []).filter((it) => line.codes.includes(tickKey(b, g, it.code)) && subsOf(it).length && subOpen.includes(`${b}-${idx}-${it.id}`)));
               return lists.length > 0 && (
                 <div className="-mt-[2px] px-2 pb-[3px] text-[11px] leading-[15px]">
                   {lists.flatMap((it) => subsOf(it)).map((x) => (
