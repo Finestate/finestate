@@ -2122,8 +2122,8 @@ export default function Planning() {
                     const rows = BRAND_ROWS.map(([tag, gs]) => [tag, gs.flatMap((g) => (points[g] || []).filter((it) => String(it.code || "").trim() && line.codes.includes(tickKey(b, g, it.code)))).map((it) => it.code), gs]).filter(([, codes]) => codes.length);
                     return rows.map(([tag, codes, gs], ri) => (
                       <div key={tag} className={`flex items-start gap-[7px] ${ri > 0 ? rule : ""}`}>
-                        {/* A fixed width, so the codes after SM, SY and DS all start on the same edge. */}
-                        <span className="w-[20px] shrink-0 text-[11px] font-bold leading-[15px] text-[#C1440E]">{tag}:</span>
+                        {/* The tag only shows with more than one section. A fixed width, so the codes all start on the same edge. */}
+                        {BRAND_ROWS.length > 1 && <span className="w-[20px] shrink-0 text-[11px] font-bold leading-[15px] text-[#C1440E]">{tag}:</span>}
                         <div className="min-w-0 flex-1">{renderShortLine(b, codes, idx, gs)}</div>
                       </div>
                     ));
