@@ -2327,8 +2327,9 @@ export default function Planning() {
                         const list = points[g] || [];
                         return (
                       // Each brand sits in its own thin frame, its name on a slim strip across the top.
-                      <div key={g} className={BRAND_GROUPS[b] ? "flex flex-col gap-1 border border-[#C1440E] px-1 pb-1" : "contents"}>
-                      {BRAND_GROUPS[b] ? (
+                      // With just one brand showing there is no frame and no strip, like the other boards.
+                      <div key={g} className={BRAND_GROUPS[b] && colGroups(b, col).length > 1 ? "flex flex-col gap-1 border border-[#C1440E] px-1 pb-1" : "contents"}>
+                      {BRAND_GROUPS[b] ? colGroups(b, col).length > 1 && (
                         <p className="-mx-1 flex h-[20px] items-center border-b border-[#C1440E] bg-[#F9E1D8] px-1 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-[#C1440E]">{colTitle(`${b}-${g}`, BRAND_LABELS[g])}:</p>
                       ) : col === "core" && b !== "master" && (
                         <p className="flex items-center pl-[2px] text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900">{colTitle(`${b}-${g}`, g === "hyper" ? "Hyper-prios" : "Regular prios")}:{gIdx === 0 && inkToggle(`${b}-${col}`, true)}</p>
