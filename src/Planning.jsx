@@ -1314,6 +1314,42 @@ export default function Planning() {
     }
     keepNotes(b, el.innerHTML);
   };
+  // The box button: everything from the cursor's line up to the top, or up to the last box,
+  // goes into a red box, and a fresh line opens under it. With the cursor inside a box, a
+  // press takes that box away again (the words stay).
+  const noteBox = (b) => {
+    const el = noteRefs.current[b];
+    const sel = window.getSelection();
+    if (!el) return;
+    let n = sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+    if (!n || !el.contains(n)) { el.focus(); n = el.lastChild; }
+    if (!n || n === el) return;
+    let box = null;
+    for (let x = n; x && x !== el; x = x.parentNode) if (x.nodeType === 1 && x.classList.contains("note-box")) box = x;
+    if (box) {
+      while (box.firstChild) el.insertBefore(box.firstChild, box);
+      box.remove();
+      keepNotes(b, el.innerHTML);
+      return;
+    }
+    while (n.parentNode !== el) n = n.parentNode;
+    const take = [];
+    for (let x = n; x && !(x.nodeType === 1 && x.classList.contains("note-box")); x = x.previousSibling) take.unshift(x);
+    if (!take.some((x) => String(x.textContent || "").trim())) return;
+    const wrap = document.createElement("div");
+    wrap.className = "note-box";
+    el.insertBefore(wrap, take[0]);
+    take.forEach((x) => wrap.appendChild(x));
+    // Under the box: a line to carry on typing in.
+    let next = wrap.nextSibling;
+    if (!next) { next = document.createElement("div"); next.appendChild(document.createElement("br")); el.appendChild(next); }
+    const r = document.createRange();
+    r.setStart(next, 0);
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    keepNotes(b, el.innerHTML);
+  };
   const noteRed = (b, color = INK_RED) => {
     const el = noteRefs.current[b];
     if (!el) return;
@@ -2768,8 +2804,8 @@ export default function Planning() {
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "insertUnorderedList")} title="Bullet the selected lines" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><List size={14} strokeWidth={2.75} /></button>
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "outdent")} title="Decrease indent" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><ChevronsLeft size={14} strokeWidth={2.75} /></button>
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "indent")} title="Increase indent" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><ChevronsRight size={14} strokeWidth={2.75} /></button>
-                  {/* A red dividing line where the cursor is: centred, 98% of the width. */}
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "insertHorizontalRule")} title="Add a dividing line" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><span className="block h-[2px] w-3 bg-current" /></button>
+                  {/* Boxes off the text from the cursor up to the top, or up to the box above. Inside a box, it takes the box away. */}
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteBox(k)} title="Box off the text above" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><span className="block h-[10px] w-3 border-[1.5px] border-current" /></button>
                   {inkToggle(ink, true)}
                 </div>
                 <RichLine
