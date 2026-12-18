@@ -2,6 +2,7 @@
 
 /* Word style formatting inside an editable planning row. */
 .rich-line ul { list-style: disc; padding-left: 1.25rem; }
+.rich-line hr { width: 80%; margin: 5px auto; border: 0; border-top: 2px solid #171717; }
 .rich-line ol { list-style: decimal; padding-left: 1.25rem; }
 .rich-line blockquote { margin-left: 1.25rem; border: 0; padding: 0; }
 

@@ -2741,6 +2741,8 @@ export default function Planning() {
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "insertUnorderedList")} title="Bullet the selected lines" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><List size={14} strokeWidth={2.75} /></button>
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "outdent")} title="Decrease indent" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><ChevronsLeft size={14} strokeWidth={2.75} /></button>
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "indent")} title="Increase indent" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><ChevronsRight size={14} strokeWidth={2.75} /></button>
+                  {/* A dividing line where the cursor is: centred, 80% of the width. */}
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "insertHorizontalRule")} title="Add a dividing line" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><span className="block h-[2px] w-3 bg-current" /></button>
                   {inkToggle(ink, true)}
                 </div>
                 <RichLine
