@@ -2247,7 +2247,8 @@ export default function Planning() {
               // non-prios and its department notes.
               // On trial for Finestate: its core points column is set aside, so meetings (left)
               // and the long list (right) share the top row in two equal halves.
-              <div className={`grid ${b === "master" ? "grid-cols-4" : "grid-cols-2"} items-start gap-1.5 border-t border-[#C1440E] px-2 py-1.5`}>
+              // Master: Reminders and To do take only the height they need; any spare height falls below HF list.
+              <div className={`grid ${b === "master" ? "grid-cols-4 grid-rows-[auto_auto_1fr]" : "grid-cols-2"} items-start gap-1.5 border-t border-[#C1440E] px-2 py-1.5`}>
                 {MEETING_BOARDS.includes(b) && (
                 <div
                   onDragOver={(e) => e.preventDefault()}
@@ -2685,7 +2686,7 @@ export default function Planning() {
       <div className="contents">
         {/* General list and HF list, each in its own framed column, side by side. */}
         {TWOCOLS.map(([k, label], ki) => { const hidden = hiddenRows(cols[k]); return (
-          <div key={k} className={`order-4 col-start-3 ${ki ? "row-start-3" : "row-start-2"} ${isRed(`two-${k}`) ? "ink-red" : ""} relative flex min-w-0 flex-col self-stretch border-[3px] border-[#C1440E] p-1.5`}>
+          <div key={k} className={`order-4 col-start-3 ${ki ? "row-start-3" : "row-start-2"} ${isRed(`two-${k}`) ? "ink-red" : ""} ${ki ? "self-start" : "self-stretch"} relative flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
             <p className="mb-1 flex items-center pl-[2px] text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900">
               {colTitle(`two-${k}`, label)}
               {inkToggle(`two-${k}`, true)}
