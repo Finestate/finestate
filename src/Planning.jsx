@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Minus, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, List, ChevronsRight, ChevronsLeft, X, GripVertical, Calendar, Download, ListPlus } from "lucide-react";
+import { Plus, Minus, Pin, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, List, ChevronsRight, ChevronsLeft, X, GripVertical, Calendar, Download, ListPlus } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { DatePicker, parseDate } from "./LegalDocuments.jsx";
 import MiniTimer from "./MiniTimer.jsx";
@@ -246,7 +246,7 @@ const fixCode = (s) => addBrackets(s);
 const emptyLine = () => ({ codes: [], meetings: [], fills: {} });
 // Older saves held a bare array of codes.
 const normaliseLine = (l) =>
-  Array.isArray(l) ? { codes: l, meetings: [], fills: {} } : { codes: l?.codes || [], meetings: l?.meetings || [], fills: l?.fills || {}, extras: l?.extras || {}, ...(l?.reviewall ? { reviewall: true } : {}) };
+  Array.isArray(l) ? { codes: l, meetings: [], fills: {} } : { codes: l?.codes || [], meetings: l?.meetings || [], fills: l?.fills || {}, extras: l?.extras || {}, ...(l?.reviewall ? { reviewall: true } : {}), ...(l?.pins?.length ? { pins: l.pins } : {}) };
 
 // Insert options: the bottom of the table can start a new section, a section's own
 // add bar only offers the two row kinds that live inside it.
@@ -1917,8 +1917,9 @@ export default function Planning() {
   const [revAt, setRevAtRaw] = useState(() => { try { return Number(localStorage.getItem("daily-review-at")) || 0; } catch { return 0; } });
   const setRevOpen = (v) => { setRevOpenRaw(v); try { v ? localStorage.setItem("daily-review-open", v) : localStorage.removeItem("daily-review-open"); } catch {} };
   const setRevAt = (n) => { setRevAtRaw(n); try { localStorage.setItem("daily-review-at", String(n)); } catch {} };
-  // The reminders as the viewer shows them: empty brackets left off.
-  const reminderList = () => (boards.master?.points?.errand || []).map((p) => String(p.code || "").replace(/\s*\(\s*\)\s*$/, "").trim()).filter(Boolean);
+  // The reminders as the day line shows them: empty brackets left off. The pinned ones stand
+  // on the line all day; Reviewall walks through the rest.
+  const reminders = (line, pinned) => (boards.master?.points?.errand || []).filter((p) => (line.pins || []).includes(p.id) === pinned).map((p) => String(p.code || "").replace(/\s*\(\s*\)\s*$/, "").trim()).filter(Boolean);
   // Which sub lists are open on the day lines. Remembered in this browser.
   const [subOpen, setSubOpenRaw] = useState(() => {
     try {
@@ -1992,7 +1993,9 @@ export default function Planning() {
         const { meetings, points } = boards[b];
         // Selected points keep their group on the line: meetings, core codes, then the rest.
         const coreCodes = [...HYPER_GROUPS, "core"].filter((g) => isShown(b, g)).flatMap((g) => (points[g] || []).filter((it) => String(it.code || "").trim() && line.codes.includes(tickKey(b, g, it.code)))).map((it) => it.code);
-        const restCodes = REST_GROUPS.filter((g) => isShown(b, g)).flatMap((g) => (points[g] || []).filter((it) => String(it.code || "").trim() && line.codes.includes(tickKey(b, g, it.code)))).map((it) => it.code);
+        // Reminders are pinned, not ticked, so ticks they held from before are left out.
+        const pinned = b === "master" ? reminders(line, true) : [];
+        const restCodes = REST_GROUPS.filter((g) => g !== "errand" && isShown(b, g)).flatMap((g) => (points[g] || []).filter((it) => String(it.code || "").trim() && line.codes.includes(tickKey(b, g, it.code)))).map((it) => it.code);
         return (
           // A heavy rule between today and the next day, so the two never blur.
           // Only the pair needs a rule between them; a single line already sits under
@@ -2128,7 +2131,7 @@ export default function Planning() {
                   </div>
                 )}
                 {/* Nothing showing on the line (a meeting with no name does not count): the board name stands in. */}
-                {!line.meetings.some((m) => String(m.name || "").trim() || String(boards[b].meetings.find((x) => x.id === m.id)?.name || "").trim()) && coreCodes.length === 0 && restCodes.length === 0 && (
+                {!line.meetings.some((m) => String(m.name || "").trim() || String(boards[b].meetings.find((x) => x.id === m.id)?.name || "").trim()) && coreCodes.length === 0 && restCodes.length === 0 && !pinned.length && !(b === "master" && line.reviewall) && (
                   <span style={{ color: MEETING_ICON }} className="inline-flex items-center text-[11px] font-semibold leading-[15px]">
                     {BOARD_TAGS[b]}
                   </span>
@@ -2168,13 +2171,19 @@ export default function Planning() {
                             return (<>
                               {yRow.length > 0 && <div className={`order-2 ${hasMeet ? rule : ""}`}>{renderCodeLine(b, yRow, "#171717", idx, subs)}</div>}
                               {/* Reminders no longer tick onto the line: only Reviewall does, and a click on it opens the viewer. */}
+                              {/* Pinned reminders: white on red, on a row of their own above Reviewall. */}
+                              {pinned.length > 0 && (
+                                <div className={`order-3 flex flex-wrap gap-x-1 gap-y-[2px] text-[11px] font-semibold leading-[15px] ${hasMeet || yRow.length ? rule : ""}`}>
+                                  {pinned.map((t, pi) => <span key={pi} className="min-w-0 break-words rounded-[2px] bg-[#B01E2F] px-1 text-white">{t}</span>)}
+                                </div>
+                              )}
                               {b === "master" && line.reviewall && (
-                                <div className={`order-3 text-[11px] font-semibold leading-[15px] text-[#B01E2F] ${hasMeet || yRow.length ? rule : ""}`}>
+                                <div className={`order-3 text-[11px] font-semibold leading-[15px] text-[#B01E2F] ${hasMeet || yRow.length || pinned.length ? rule : ""}`}>
                                   {/* Plain red. Each click on the row steps on: blank first, then the reminders one by
                                       one after a colon, then back to blank, round and round. */}
                                   {(() => {
                                     const k = `${b}-${idx}`;
-                                    const list = reminderList();
+                                    const list = reminders(line, false);
                                     const at = revOpen === k ? Math.min(Math.max(0, revAt), list.length) : 0;
                                     const step = (e) => {
                                       e.stopPropagation();
@@ -2461,7 +2470,17 @@ export default function Planning() {
                             )}
                           </span>
                           {/* Boxed to the line height so it sits dead centre on the words. */}
-                          {/* Reminders carry no tick box: only Reviewall, at the top, is ticked. */}
+                          {/* Reminders carry a pin, not a tick box: only Reviewall, at the top, is ticked.
+                              Pinned, it stands on this day line until it is unpinned. */}
+                          {g === "errand" && (
+                            <button
+                              onClick={() => patchLine(b, idx, { pins: (line.pins || []).includes(it.id) ? line.pins.filter((x) => x !== it.id) : [...(line.pins || []), it.id] })}
+                              title={(line.pins || []).includes(it.id) ? "Unpin from this day" : "Pin to this day"}
+                              className={`flex h-[15px] shrink-0 items-center ${(line.pins || []).includes(it.id) ? "text-[#B01E2F]" : "text-neutral-400 hover:text-[#B01E2F]"}`}
+                            >
+                              <Pin size={11} strokeWidth={2.5} fill={(line.pins || []).includes(it.id) ? "currentColor" : "none"} />
+                            </button>
+                          )}
                           {g !== "errand" && <span className="flex h-[15px] shrink-0 items-center">
                             <input
                               type="checkbox"
