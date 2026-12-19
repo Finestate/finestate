@@ -187,6 +187,8 @@ const GOLD_LINE = "linear-gradient(#C9A24A,#C9A24A)";
 const GOLD_BOX = {
   background: `${GOLD_LINE} top / 100% 1px no-repeat, ${GOLD_LINE} bottom / 100% 1px no-repeat, ${GOLD_LINE} left / 1px 100% no-repeat, ${GOLD_LINE} right / 1px 100% no-repeat, #FFF3D6`,
 };
+// The five fixed boxes in Master's notes, top to bottom.
+const NOTE_BOXES = [["master", "Master"], ["silx", "Silx"], ["says", "Says"], ["fin", "Finestate"], ["servefast", "Servefast"]];
 const TWOCOLS = [["errands", "General list"], ["hf", "HF list"]];
 const PERSONAL_ID = "personal-order";
 // A tick lives on one day line. Older saves ticked the list itself, and those count
@@ -826,7 +828,7 @@ export default function Planning() {
   // Whether the Notes dropdown at the top of Today is open, kept in this browser.
   const [notesOpen, setNotesOpenRaw] = useState(() => { try { return localStorage.getItem("planning-today-notes-open") === "1"; } catch { return false; } });
   const setNotesOpen = (v) => { setNotesOpenRaw(v); try { localStorage.setItem("planning-today-notes-open", v ? "1" : "0"); } catch {} };
-  const [cols, setCols] = useState({ errands: [], hf: [], notes: "", scratch: "", control: "", quicks: [], temp: "", toplines: [], todayNotes: {}, titles: {}, reds: {} });
+  const [cols, setCols] = useState({ errands: [], hf: [], notes: "", scratch: "", control: "", quicks: [], temp: "", toplines: [], todayNotes: {}, boxNotes: {}, titles: {}, reds: {} });
   useEffect(() => {
     supabase
       .from("admin_docs")
@@ -836,7 +838,7 @@ export default function Planning() {
       .then(({ data }) => {
         const d = data?.data;
         // A column added later starts empty rather than undefined.
-        if (d) setCols({ errands: d.errands || [], hf: d.hf || [], notes: d.notes || "", scratch: d.scratch || "", control: d.control || "", quicks: d.quicks || [], temp: d.temp || "", toplines: Array.isArray(d.toplines) ? d.toplines : [{ id: newId(), text: "" }], todayNotes: d.todayNotes || {}, titles: d.titles || {}, reds: d.reds || {} });
+        if (d) setCols({ errands: d.errands || [], hf: d.hf || [], notes: d.notes || "", scratch: d.scratch || "", control: d.control || "", quicks: d.quicks || [], temp: d.temp || "", toplines: Array.isArray(d.toplines) ? d.toplines : [{ id: newId(), text: "" }], todayNotes: d.todayNotes || {}, boxNotes: d.boxNotes || {}, titles: d.titles || {}, reds: d.reds || {} });
       });
   }, []);
   const saveCols = (next) => {
@@ -1278,49 +1280,18 @@ export default function Planning() {
     <EditTitle key={key} text={cols.titles?.[key] || def} onSave={(t) => saveCols({ ...cols, titles: { ...(cols.titles || {}), [key]: t } })} />
   );
   const saveTodayNote = (k, html) => saveCols({ ...cols, todayNotes: { ...(cols.todayNotes || {}), [k]: html } });
-  const keepNotes = (b, html) => (b === "scratch" || b === "control" ? saveCols({ ...cols, [b]: html }) : b.startsWith("tn-") ? saveTodayNote(b.slice(3), html) : saveNotes(b, html));
+  // Master's five note boxes. The old free field stays saved; anything left in it shows in Master.
+  const boxNote = (k) => cols.boxNotes?.[k] ?? (k === "master" && htmlToLines(cols.scratch || "").trim() ? cols.scratch : "");
+  const saveBoxNote = (k, html) => saveCols({ ...cols, boxNotes: { ...(cols.boxNotes || {}), [k]: html } });
+  // The box last typed in: the one editing bar works on that one.
+  const lastBox = useRef("bx-master");
+  const keepNotes = (b, html) => (b.startsWith("bx-") ? saveBoxNote(b.slice(3), html) : b === "scratch" || b === "control" ? saveCols({ ...cols, [b]: html }) : b.startsWith("tn-") ? saveTodayNote(b.slice(3), html) : saveNotes(b, html));
   const noteCmd = (b, cmd) => {
     const el = noteRefs.current[b];
     if (!el) return;
     el.focus();
     document.execCommand(cmd);
     tintBullets(el);
-    keepNotes(b, el.innerHTML);
-  };
-  // The box button: everything from the cursor's line up to the top, or up to the last box,
-  // goes into a red box, and a fresh line opens under it. With the cursor inside a box, a
-  // press takes that box away again (the words stay).
-  const noteBox = (b) => {
-    const el = noteRefs.current[b];
-    const sel = window.getSelection();
-    if (!el) return;
-    let n = sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
-    if (!n || !el.contains(n)) { el.focus(); n = el.lastChild; }
-    if (!n || n === el) return;
-    let box = null;
-    for (let x = n; x && x !== el; x = x.parentNode) if (x.nodeType === 1 && x.classList.contains("note-box")) box = x;
-    if (box) {
-      while (box.firstChild) el.insertBefore(box.firstChild, box);
-      box.remove();
-      keepNotes(b, el.innerHTML);
-      return;
-    }
-    while (n.parentNode !== el) n = n.parentNode;
-    const take = [];
-    for (let x = n; x && !(x.nodeType === 1 && x.classList.contains("note-box")); x = x.previousSibling) take.unshift(x);
-    if (!take.some((x) => String(x.textContent || "").trim())) return;
-    const wrap = document.createElement("div");
-    wrap.className = "note-box";
-    el.insertBefore(wrap, take[0]);
-    take.forEach((x) => wrap.appendChild(x));
-    // Under the box: a line to carry on typing in.
-    let next = wrap.nextSibling;
-    if (!next) { next = document.createElement("div"); next.appendChild(document.createElement("br")); el.appendChild(next); }
-    const r = document.createRange();
-    r.setStart(next, 0);
-    r.collapse(true);
-    sel.removeAllRanges();
-    sel.addRange(r);
     keepNotes(b, el.innerHTML);
   };
   const noteRed = (b, color = INK_RED) => {
@@ -1699,7 +1670,7 @@ export default function Planning() {
           out.push("", label);
           (cols[k] || []).forEach((r) => out.push(`${pad(r)}- ${r.text || ""}`));
         });
-        if (cols.scratch) out.push("", "Free field", htmlToLines(cols.scratch));
+        NOTE_BOXES.forEach(([k, label]) => { const t = htmlToLines(boxNote(k)); if (t.trim()) out.push("", `Notes – ${label}`, t); });
       }
       out.push("");
     });
@@ -2776,40 +2747,49 @@ export default function Planning() {
             </div>
           </div>
         ); })}
-        {/* Master's notes on the far right: one box per board, each with its own title and tools.
-            Master keeps the old free field; each company box is that board's own notes. */}
+        {/* Master's notes on the far right: one frame with one editing bar, and five fixed boxes in it. */}
         <div className="order-5 col-start-4 row-span-3 row-start-1 flex min-w-0 flex-col gap-1.5 self-stretch">
-          {/* Only the one notes box now; the others stay saved, hidden. */}
+          {/* The older notes boxes stay saved, hidden. */}
           {[["scratch", "Notes"]].map(([k, label]) => {
             const ink = `note-${k}`;
             return (
               <div key={k} className={`${isRed(ink) ? "ink-red " : ""}flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
                 <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
                   <span className="mr-1 text-[11px] font-bold uppercase leading-none tracking-[0.06em] text-neutral-900">{label}</span>
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "bold")} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(lastBox.current, "bold")} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
                     <span className="flex h-3 w-3 -translate-y-px items-center justify-center text-[17px] font-black leading-none">B</span>
                   </button>
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteRed(k)} title="Turn the highlighted words red" className="-m-1 flex h-6 w-6 items-center justify-center rounded hover:bg-black/5">
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteRed(lastBox.current)} title="Turn the highlighted words red" className="-m-1 flex h-6 w-6 items-center justify-center rounded hover:bg-black/5">
                     <span className="block h-3 w-3 rounded-[2px]" style={{ backgroundColor: INK_RED }} />
                   </button>
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteRed(k, INK_BLACK)} title="Turn the highlighted words black" className="-m-1 flex h-6 w-6 items-center justify-center rounded hover:bg-black/5">
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteRed(lastBox.current, INK_BLACK)} title="Turn the highlighted words black" className="-m-1 flex h-6 w-6 items-center justify-center rounded hover:bg-black/5">
                     <span className="block h-3 w-3 rounded-[2px]" style={{ backgroundColor: INK_BLACK }} />
                   </button>
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "insertUnorderedList")} title="Bullet the selected lines" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><List size={14} strokeWidth={2.75} /></button>
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "outdent")} title="Decrease indent" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><ChevronsLeft size={14} strokeWidth={2.75} /></button>
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "indent")} title="Increase indent" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><ChevronsRight size={14} strokeWidth={2.75} /></button>
-                  {/* Boxes off the text from the cursor up to the top, or up to the box above. Inside a box, it takes the box away. */}
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteBox(k)} title="Box off the text above" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><span className="block h-[10px] w-3 border-[1.5px] border-current" /></button>
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(lastBox.current, "insertUnorderedList")} title="Bullet the selected lines" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><List size={14} strokeWidth={2.75} /></button>
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(lastBox.current, "outdent")} title="Decrease indent" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><ChevronsLeft size={14} strokeWidth={2.75} /></button>
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(lastBox.current, "indent")} title="Increase indent" className="flex h-4 w-4 items-center justify-center text-neutral-900 hover:text-[#9c7c33]"><ChevronsRight size={14} strokeWidth={2.75} /></button>
                   {inkToggle(ink, true)}
                 </div>
-                <RichLine
-                  key={`mnotes-${k}`}
-                  plainBack={k === "scratch" || k === "control"}
-                  html={k === "scratch" || k === "control" ? cols[k] || "" : boards[k]?.notes || ""}
-                  innerRef={(el) => { noteRefs.current[k] = el; }}
-                  onInput={(html) => (k === "scratch" || k === "control" ? saveCols({ ...cols, [k]: html }) : saveNotes(k, html))}
-                  className="rich-line note-plain block min-h-[15px] w-full whitespace-pre-wrap break-words text-[11px] font-medium leading-[15px] text-neutral-900 outline-none"
-                />
+                <div className="flex flex-col gap-[3px]">
+                  {NOTE_BOXES.map(([bk, name]) => (
+                    // A click anywhere in the box, its name too, starts typing in it.
+                    <div
+                      key={bk}
+                      onMouseDown={(e) => { if (!e.target.closest("[contenteditable]")) { e.preventDefault(); focusEnd(noteRefs.current[`bx-${bk}`]); } }}
+                      className="min-w-0 cursor-text border-[1.5px] border-[#B01E2F] px-1 py-[2px]"
+                    >
+                      <p className="ink-text text-[11px] font-bold leading-[15px] text-neutral-900">{name}</p>
+                      <RichLine
+                        plainBack
+                        html={boxNote(bk)}
+                        innerRef={(el) => { noteRefs.current[`bx-${bk}`] = el; }}
+                        onFocus={() => { lastBox.current = `bx-${bk}`; }}
+                        onInput={(html) => saveBoxNote(bk, html)}
+                        className="rich-line note-plain block min-h-[15px] w-full whitespace-pre-wrap break-words text-[11px] font-medium leading-[15px] text-neutral-900 outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
             );
           })}
