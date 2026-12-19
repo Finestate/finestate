@@ -16,6 +16,7 @@ import {
   Bookmark,
 } from "lucide-react";
 import Investing from "./Investing.jsx";
+import Funnel from "./Funnel.jsx";
 import Opportunities from "./Opportunities.jsx";
 import Planning from "./Planning.jsx";
 import SiteRunningCosts from "./SiteRunningCosts.jsx";
@@ -338,12 +339,13 @@ export default function App() {
             {route === "tax-planning" && <TaxPlanning />}
             {route === "admin/users" && isAdmin && <Logins myId={profile.id} />}
             {route === "admin/integrations" && <Integrations />}
-            {/* Calculations only; the Knowledge table under it is taken off. The old Funnel and Knowledge links land here too. */}
-            {(route === "investing/calculations" || route === "investing/funnel" || route === "assets/investing") && (
+            {/* Calculations only; the Knowledge table under it is taken off. The old Knowledge link lands here too. */}
+            {(route === "investing/calculations" || route === "assets/investing") && (
               <div className="flex flex-col gap-3">
                 <Calculations />
               </div>
             )}
+            {route === "investing/funnel" && <Funnel />}
             {route === "investing/opportunities" && <Opportunities />}
             {route === "investing/ratios-calcs" && <Investing />}
           </ErrorBoundary>

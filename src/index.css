@@ -25,3 +25,7 @@
 /* Site running costs: the note box keeps its bullets and slim spacing. */
 .cost-note ul { list-style: disc; padding-left: 16px; }
 .cost-note p { margin: 0; }
+
+/* Funnel: a list or page that scrolls without showing a bar. */
+.no-bar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-bar::-webkit-scrollbar { display: none; }

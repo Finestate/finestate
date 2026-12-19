@@ -57,6 +57,7 @@ export const NAV = [
     children: [
       // The custom calculators from the planning sheet head the section.
       { id: "investing/calculations", name: "Calculations" },
+      { id: "investing/funnel", name: "Funnel" },
     ],
   },
 ];
