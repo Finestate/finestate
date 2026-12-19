@@ -3,7 +3,7 @@ import { ready } from "./_kv.js";
 // What the workspace looked like before each of the last thirty saves. Used to
 // get back a block that was deleted by mistake.
 
-const HISTORY = "sf:workspace:history";
+const HISTORY = "fs:workspace:history";
 const KEEP = 30;
 
 const BASE = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/$/, "");

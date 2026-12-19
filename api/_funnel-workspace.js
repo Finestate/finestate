@@ -7,8 +7,11 @@ import { get, set, ready } from "./_kv.js";
 // Every save pushes the version it replaces onto a short history, so a block
 // deleted by mistake can be fetched back.
 
-const KEY = "sf:workspace:v1";
-const HISTORY = "sf:workspace:history";
+// Finestate's own keys: the store is shared with the Servefast site, and one site's save
+// must never replace the other's. Until the first save here, the Servefast copy is read.
+const KEY = "fs:workspace:v1";
+const SEED = "sf:workspace:v1";
+const HISTORY = "fs:workspace:history";
 const KEEP = 30;
 const MAX_BYTES = 4_000_000;
 
@@ -58,7 +61,7 @@ export default async function handler(request, response) {
         return;
       }
 
-      const raw = await get(KEY);
+      const raw = (await get(KEY)) ?? (await get(SEED));
       let workspace = null;
       try {
         workspace = raw ? JSON.parse(raw) : null;

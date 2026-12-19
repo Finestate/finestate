@@ -7,16 +7,22 @@ import { get, set, ready } from "./_kv.js";
 // week of ordinary reading this says which markets the news keeps landing on
 // and in which direction, without anyone having filed anything.
 
-const KEY = "sf:map:v1";
+// Finestate's own map, begun from the Servefast one, as the two sites share a store.
+const KEY = "fs:map:v1";
+const SEED = "sf:map:v1";
 const MAX_MARKETS = 120;
 const MAX_STORIES = 25;
 const MAX_LEANS = 12;
 
+async function load() {
+  const raw = (await get(KEY)) ?? (await get(SEED));
+  return raw ? JSON.parse(raw) : {};
+}
+
 export async function readMap() {
   if (!ready) return {};
   try {
-    const raw = await get(KEY);
-    return raw ? JSON.parse(raw) : {};
+    return await load();
   } catch {
     return {};
   }
@@ -40,7 +46,8 @@ export async function recordRead({ market, category, lean, players = [], story =
   if (!key) return false;
 
   try {
-    const map = await readMap();
+    // A store that does not answer stops here, so a blank map is never saved over the real one.
+    const map = await load();
     const now = Date.now();
     const entry = map[key] || {
       label: market,
