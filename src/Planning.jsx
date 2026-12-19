@@ -2171,19 +2171,13 @@ export default function Planning() {
                             return (<>
                               {yRow.length > 0 && <div className={`order-2 ${hasMeet ? rule : ""}`}>{renderCodeLine(b, yRow, "#171717", idx, subs)}</div>}
                               {/* Reminders no longer tick onto the line: only Reviewall does, and a click on it opens the viewer. */}
-                              {/* Pinned reminders: white on red, on a row of their own above Reviewall. */}
-                              {pinned.length > 0 && (
-                                <div className={`order-3 flex flex-wrap gap-x-1 gap-y-[2px] text-[11px] font-semibold leading-[15px] ${hasMeet || yRow.length ? rule : ""}`}>
-                                  {pinned.map((t, pi) => <span key={pi} className="min-w-0 break-words rounded-[2px] bg-[#B01E2F] px-1 text-white">{t}</span>)}
-                                </div>
-                              )}
-                              {b === "master" && line.reviewall && (
-                                <div className={`order-3 text-[11px] font-semibold leading-[15px] text-[#B01E2F] ${hasMeet || yRow.length || pinned.length ? rule : ""}`}>
-                                  {/* Plain red. Each click on the row steps on: blank first, then the reminders one by
-                                      one after a colon, then back to blank, round and round. */}
+                              {/* Reviewall in black, then the pinned reminders in the list's order, always there, then the
+                                  one Reviewall is showing: each click steps on, blank first, round and round. */}
+                              {b === "master" && (line.reviewall || pinned.length > 0) && (
+                                <div className={`order-3 text-[11px] font-semibold leading-[15px] text-[#B01E2F] ${hasMeet || yRow.length ? rule : ""}`}>
                                   {(() => {
                                     const k = `${b}-${idx}`;
-                                    const list = reminders(line, false);
+                                    const list = line.reviewall ? reminders(line, false) : [];
                                     const at = revOpen === k ? Math.min(Math.max(0, revAt), list.length) : 0;
                                     const step = (e) => {
                                       e.stopPropagation();
@@ -2191,9 +2185,16 @@ export default function Planning() {
                                       setRevAt(next);
                                       setRevOpen(next ? k : null);
                                     };
+                                    const shown = [...pinned, ...(at > 0 ? [list[at - 1]] : [])];
                                     return (
-                                      <span onClick={step} title="Next reminder" className="cursor-pointer">
-                                        <span className="text-neutral-900">Reviewall{at > 0 && ":"}</span>{at > 0 && <> {list[at - 1]}</>}
+                                      <span onClick={line.reviewall ? step : undefined} title={line.reviewall ? "Next reminder" : undefined} className="cursor-pointer">
+                                        {line.reviewall && <span className="text-neutral-900">Reviewall{shown.length > 0 && ": "}</span>}
+                                        {shown.map((t, i) => (
+                                          <Fragment key={i}>
+                                            {t}
+                                            {i < shown.length - 1 && <span className="mx-1.5 inline-block h-[5px] w-[5px] bg-[#B01E2F]" style={{ verticalAlign: "1.5px" }} />}
+                                          </Fragment>
+                                        ))}
                                       </span>
                                     );
                                   })()}
