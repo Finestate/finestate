@@ -2778,7 +2778,7 @@ export default function Planning() {
                       onMouseDown={(e) => { if (!e.target.closest("[contenteditable]")) { e.preventDefault(); focusEnd(noteRefs.current[`bx-${bk}`]); } }}
                       className="min-w-0 cursor-text border-[1.5px] border-[#B01E2F] px-1 py-[2px]"
                     >
-                      <p className="ink-text text-[11px] font-bold leading-[15px] text-neutral-900">{name}</p>
+                      <p className="ink-text text-[11px] font-bold leading-[15px] text-neutral-900">{name}:</p>
                       <RichLine
                         plainBack
                         html={boxNote(bk)}
