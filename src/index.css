@@ -5,6 +5,12 @@
 .rich-line hr { width: 98%; margin: 5px auto; border: 0; border-top: 2px solid #B01E2F; }
 .rich-line .note-box { border: 1.5px solid #B01E2F; padding: 2px 4px; margin: 3px 0; }
 .rich-line b, .rich-line strong { font-weight: 700; }
+/* Notes: one size, one normal weight, one bold, and only black or red, whatever hidden
+   formatting older text still carries. The base stays under 600, or the browser takes
+   everything as bold already and the B button stops working. */
+.note-plain * { font-family: inherit !important; font-size: inherit !important; line-height: inherit !important; font-style: inherit !important; font-weight: inherit !important; }
+.note-plain :is(b, strong) { font-weight: 700 !important; }
+.note-plain :where([style*="color"]:not([style*="176, 30, 47"]), font[color]:not([color="#b01e2f" i])) { color: #171717 !important; }
 .rich-line ol { list-style: decimal; padding-left: 1.25rem; }
 .rich-line blockquote { margin-left: 1.25rem; border: 0; padding: 0; }
 

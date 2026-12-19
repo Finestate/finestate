@@ -1287,33 +1287,6 @@ export default function Planning() {
     tintBullets(el);
     keepNotes(b, el.innerHTML);
   };
-  // Bold by hand: the notes are already semi-bold, so the browser's own bold thinks they are
-  // bold and does nothing. Highlighted words inside a bold are unbolded, otherwise wrapped in one.
-  const noteBold = (b) => {
-    const el = noteRefs.current[b];
-    const sel = window.getSelection();
-    if (!el || !sel.rangeCount) return;
-    const range = sel.getRangeAt(0);
-    if (range.collapsed || !el.contains(range.commonAncestorContainer)) return;
-    let n = range.commonAncestorContainer;
-    let inB = null;
-    while (n && n !== el) { if (n.nodeType === 1 && /^(B|STRONG)$/.test(n.nodeName)) inB = n; n = n.parentNode; }
-    if (inB) {
-      const p = inB.parentNode;
-      while (inB.firstChild) p.insertBefore(inB.firstChild, inB);
-      p.removeChild(inB);
-    } else {
-      const wrap = document.createElement("b");
-      wrap.appendChild(range.extractContents());
-      wrap.querySelectorAll("b, strong").forEach((x) => { while (x.firstChild) x.parentNode.insertBefore(x.firstChild, x); x.remove(); });
-      range.insertNode(wrap);
-      sel.removeAllRanges();
-      const r = document.createRange();
-      r.selectNodeContents(wrap);
-      sel.addRange(r);
-    }
-    keepNotes(b, el.innerHTML);
-  };
   // The box button: everything from the cursor's line up to the top, or up to the last box,
   // goes into a red box, and a fresh line opens under it. With the cursor inside a box, a
   // press takes that box away again (the words stay).
@@ -1893,7 +1866,7 @@ export default function Planning() {
                 html={cols.todayNotes?.[k] || ""}
                 innerRef={(el) => { noteRefs.current[`tn-${k}`] = el; }}
                 onInput={(html) => saveTodayNote(k, html)}
-                className="rich-line block min-h-[30px] w-full flex-1 whitespace-pre-wrap break-words text-[11px] font-semibold leading-[15px] text-neutral-700 outline-none"
+                className="rich-line note-plain block min-h-[30px] w-full flex-1 whitespace-pre-wrap break-words text-[11px] font-medium leading-[15px] text-neutral-900 outline-none"
               />
             </div>
           ))}
@@ -2686,7 +2659,7 @@ export default function Planning() {
                       innerRef={(el) => { noteRefs.current[b] = el; }}
                       onInput={(html) => saveNotes(b, html)}
                       // Empty, it is one line tall and grows as you type.
-                      className="rich-line block min-h-[15px] w-full whitespace-pre-wrap break-words text-[11px] font-semibold leading-[15px] text-neutral-700 outline-none"
+                      className="rich-line note-plain block min-h-[15px] w-full whitespace-pre-wrap break-words text-[11px] font-medium leading-[15px] text-neutral-900 outline-none"
                     />
                   </div>
                 )}
@@ -2813,7 +2786,7 @@ export default function Planning() {
               <div key={k} className={`${isRed(ink) ? "ink-red " : ""}flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
                 <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
                   <span className="mr-1 text-[11px] font-bold uppercase leading-none tracking-[0.06em] text-neutral-900">{label}</span>
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteBold(k)} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(k, "bold")} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
                     <span className="flex h-3 w-3 -translate-y-px items-center justify-center text-[17px] font-black leading-none">B</span>
                   </button>
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteRed(k)} title="Turn the highlighted words red" className="-m-1 flex h-6 w-6 items-center justify-center rounded hover:bg-black/5">
@@ -2835,7 +2808,7 @@ export default function Planning() {
                   html={k === "scratch" || k === "control" ? cols[k] || "" : boards[k]?.notes || ""}
                   innerRef={(el) => { noteRefs.current[k] = el; }}
                   onInput={(html) => (k === "scratch" || k === "control" ? saveCols({ ...cols, [k]: html }) : saveNotes(k, html))}
-                  className="rich-line block min-h-[15px] w-full whitespace-pre-wrap break-words text-[11px] font-semibold leading-[15px] text-neutral-700 outline-none"
+                  className="rich-line note-plain block min-h-[15px] w-full whitespace-pre-wrap break-words text-[11px] font-medium leading-[15px] text-neutral-900 outline-none"
                 />
               </div>
             );
