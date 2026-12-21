@@ -924,14 +924,14 @@ export default function HW() {
                     {/* The day's lines: each a label (Meal, Extra, or anything you type) and what
                         it is; lines can be added under the frame and binned. */}
                     {/* Two tables a day: Home on top, Dubai under it, each with its own title bar and Add. */}
-                    {(day === "considerations" ? [["consider", undefined, null]] : OWN_DAYS.includes(day) ? [[day, group, "Home"], [`${day}@dubai`, undefined, "Dubai"]] : [["mon", "weekdays", "Home"], ["mon@dubai", undefined, "Dubai"]]).map(([dk, gp, title], ti) => (
+                    {(day === "considerations" ? [["consider", undefined, null]] : day === "fri" ? [[day, group, null]] : OWN_DAYS.includes(day) ? [[day, group, "Home"], [`${day}@dubai`, undefined, "Dubai"]] : [["mon", "weekdays", "Home"], ["mon@dubai", undefined, "Dubai"]]).map(([dk, gp, title], ti) => (
                     <div key={dk} className={ti ? "mt-3" : ""}>
                     <div className="border border-neutral-400">
                       {/* Considerations is one table with no title bar, and no Dubai. */}
                       {title && <div className="flex h-[21px] items-center border-b border-neutral-400 px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900" style={{ backgroundColor: "#F4D3CA" }}>
                         {title}
                         {/* Any day but Monday can take Monday's meals, Home and Dubai both. */}
-                        {!ti && day === "fri" && (
+                        {false && (
                           <button
                             onClick={() => setListConfirm({ msg: `Make ${name} the same as Monday?`, ok: "Copy", run: () => copyMonday(day) })}
                             className="ml-auto text-[10px] font-normal normal-case tracking-normal text-[#0f766e] underline underline-offset-2 hover:text-[#0c5e57]"
