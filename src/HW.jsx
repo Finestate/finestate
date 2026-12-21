@@ -893,13 +893,25 @@ export default function HW() {
                 >
                   {/* Days as three letters in a fixed width, so the = marks line up exactly. */}
                   {editLabel(`day-${day}`, day === "considerations" ? name : name.slice(0, 3), "text-[11px] leading-none text-neutral-900", day === "considerations" ? "" : "w-[24px] shrink-0")}
-                  {/* Days with exactly the same meals share a small circled =. */}
+                  {/* Days with exactly the same meals share a small circled =. On any day but
+                      Monday the circle is also a button: one click copies Monday's meals in, Home
+                      and Dubai, and the circle takes Monday's colour. A day with nothing yet shows
+                      an empty grey ring to click. */}
+                  {day !== "mon" && day !== "considerations" && !twin && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); copyMonday(day); }}
+                      title="Copy Monday's meals here"
+                      className="h-[12px] w-[12px] shrink-0 rounded-full border border-neutral-400 hover:border-neutral-900"
+                    />
+                  )}
                   {twin && (
                     <span
-                      title={twin.single ? "No other day has the same meals" : `Same meals as ${twin.days.filter((d) => d !== name).join(", ")}`}
+                      role={day !== "mon" ? "button" : undefined}
+                      onClick={day !== "mon" ? (e) => { e.stopPropagation(); if (twinOf.mon !== twin) copyMonday(day); } : undefined}
+                      title={day !== "mon" ? (twinOf.mon === twin ? "Same meals as Monday" : "Copy Monday's meals here") : twin.single ? "No other day has the same meals" : `Same meals as ${twin.days.filter((d) => d !== name).join(", ")}`}
                       // A small filled circle with a crisp equals sign drawn from two white bars,
                       // so it stays sharp at any size.
-                      className="inline-flex h-[12px] w-[12px] shrink-0 flex-col items-center justify-center gap-[2px] rounded-full"
+                      className={`inline-flex h-[12px] w-[12px] shrink-0 flex-col items-center justify-center gap-[2px] rounded-full ${day !== "mon" ? "cursor-pointer hover:opacity-80" : ""}`}
                       style={{ backgroundColor: twin.color }}
                     >
                       {!twin.single && <span className="block h-px w-[6px] bg-white" />}
