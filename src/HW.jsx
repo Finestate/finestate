@@ -140,9 +140,12 @@ export default function HW() {
               : [{ id: "fg-workouts", title: "Workouts", rows: (Array.isArray(d.fitness) ? d.fitness : []).map((r) => ({ id: r.id, a: r.text || "", b: r.col2 || "" })) }];
             // A Lks line (once called Looks), a plain list of its own, arrives once; delete it and it stays gone.
             const named = base.map((x) => (x.title === "Looks" ? { ...x, title: "Lks" } : x));
-            return d.fitnessLooksAdded ? named : [...named, { id: "fg-looks", title: "Lks", kind: "list", rows: [] }];
+            const withLooks = d.fitnessLooksAdded ? named : [...named, { id: "fg-looks", title: "Lks", kind: "list", rows: [] }];
+            // Once: Workouts becomes a blank plain list like Lks. Its old table is kept, unseen, under oldTable.
+            return d.fitnessWorkoutsListed ? withLooks : withLooks.map((x) => (x.id === "fg-workouts" || x.title === "Workouts" ? { id: x.id, title: x.title, kind: "list", rows: [], oldTable: x } : x));
           })(),
           fitnessLooksAdded: true,
+          fitnessWorkoutsListed: true,
         });
         setNutrition({ ...(d.nutrition || {}), meals: d.nutrition?.meals || {} });
         setNotesLoaded(true);
@@ -304,7 +307,7 @@ export default function HW() {
                 {binBtn(() => saveGroups(groups.filter((x) => x.id !== g.id)))}
               </div>
               {open && (
-                <div className={`border-t border-black ${g.kind === "list" ? "px-2 py-1.5" : "px-1 pt-1 pb-0"}`} style={{ backgroundColor: "#FBEFEC" }}>
+                <div className={`border-t border-black ${g.kind === "list" ? "px-2 pt-1.5 pb-0" : "px-1 pt-1 pb-0"}`} style={{ backgroundColor: "#FBEFEC" }}>
                   {g.kind === "list" ? (
                     <>
                       {/* A plain list: one line each, added and binned as you go. */}
@@ -353,7 +356,7 @@ export default function HW() {
                       )}
                       <button
                         onClick={() => editGroup(g.id, (x) => ({ ...x, rows: [...(x.rows || []), { id: newId(), text: "" }] }))}
-                        className={`flex items-center pl-[7px] text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57] ${(g.rows || []).length ? "mt-1" : ""}`}
+                        className="flex h-[18px] items-center pl-[7px] text-[11px] font-bold leading-none text-[#0f766e] hover:text-[#0c5e57]"
                       >
                         Add
                       </button>
