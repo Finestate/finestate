@@ -27,6 +27,9 @@ const DAYS = [
   ["sat", "Saturday", "saturday"],
   ["sun", "Sunday", "weekdays"],
 ];
+// Every day but Friday is Monday: they show Monday's meals, and a change on any of them
+// changes Monday. Their own earlier entries stay saved, unseen. Friday keeps its own.
+const OWN_DAYS = ["mon", "fri"];
 const BAR_BG = "#F2C46D";   // section bars
 const HEADER_BG = "#FFE4B3"; // column headings inside a section
 const GAP_BG = "#8A8A8A"; // the grey band, as on the Monthly page
@@ -893,7 +896,6 @@ export default function HW() {
         {notesLoaded &&
           [...DAYS, ["considerations", "Considerations"]].map(([day, name, group]) => {
             const open = openDays.includes(day);
-            const twin = twinOf[day];
             return (
               <div key={day}>
                 <div
@@ -903,30 +905,13 @@ export default function HW() {
                 >
                   {/* Days as three letters in a fixed width, so the = marks line up exactly. */}
                   {editLabel(`day-${day}`, day === "considerations" ? name : name.slice(0, 3), "text-[11px] leading-none text-neutral-900", day === "considerations" ? "" : "w-[24px] shrink-0")}
-                  {/* Days with exactly the same meals share a small circled =. On any day but
-                      Monday the circle is also a button: one click copies Monday's meals in, Home
-                      and Dubai, and the circle takes Monday's colour. A day with nothing yet shows
-                      an empty grey ring to click. */}
-                  {day !== "mon" && day !== "considerations" && !twin && (
+                  {/* Friday alone has its own meals: its orange circle copies Monday's in, in one click. */}
+                  {day === "fri" && (
                     <button
                       onClick={(e) => { e.stopPropagation(); copyMonday(day); }}
-                      title="Copy Monday's meals here"
-                      className="h-[12px] w-[12px] shrink-0 rounded-full border border-neutral-400 hover:border-neutral-900"
+                      title="Copy Monday's meals into Friday"
+                      className="h-[12px] w-[12px] shrink-0 rounded-full bg-[#E07B00] hover:opacity-80"
                     />
-                  )}
-                  {twin && (
-                    <span
-                      role={day !== "mon" ? "button" : undefined}
-                      onClick={day !== "mon" ? (e) => { e.stopPropagation(); if (twinOf.mon !== twin) copyMonday(day); } : undefined}
-                      title={day !== "mon" ? (twinOf.mon === twin ? "Same meals as Monday" : "Copy Monday's meals here") : twin.single ? "No other day has the same meals" : `Same meals as ${twin.days.filter((d) => d !== name).join(", ")}`}
-                      // A small filled circle with a crisp equals sign drawn from two white bars,
-                      // so it stays sharp at any size.
-                      className={`inline-flex h-[12px] w-[12px] shrink-0 flex-col items-center justify-center gap-[2px] rounded-full ${day !== "mon" ? "cursor-pointer hover:opacity-80" : ""}`}
-                      style={{ backgroundColor: twin.color }}
-                    >
-                      {!twin.single && <span className="block h-px w-[6px] bg-white" />}
-                      {!twin.single && <span className="block h-px w-[6px] bg-white" />}
-                    </span>
                   )}
                   <span className="flex-1" />
                   <ChevronDown size={12} className={`shrink-0 text-neutral-900 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -938,13 +923,13 @@ export default function HW() {
                     {/* The day's lines: each a label (Meal, Extra, or anything you type) and what
                         it is; lines can be added under the frame and binned. */}
                     {/* Two tables a day: Home on top, Dubai under it, each with its own title bar and Add. */}
-                    {[[day, group, "Home"], [`${day}@dubai`, undefined, "Dubai"]].map(([dk, gp, title], ti) => (
+                    {(OWN_DAYS.includes(day) ? [[day, group, "Home"], [`${day}@dubai`, undefined, "Dubai"]] : [["mon", "weekdays", "Home"], ["mon@dubai", undefined, "Dubai"]]).map(([dk, gp, title], ti) => (
                     <div key={dk} className={ti ? "mt-3" : ""}>
                     <div className="border border-neutral-400">
                       <div className="flex h-[21px] items-center border-b border-neutral-400 px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900" style={{ backgroundColor: "#F4D3CA" }}>
                         {title}
                         {/* Any day but Monday can take Monday's meals, Home and Dubai both. */}
-                        {!ti && day !== "mon" && (
+                        {!ti && day === "fri" && (
                           <button
                             onClick={() => setListConfirm({ msg: `Make ${name} the same as Monday?`, ok: "Copy", run: () => copyMonday(day) })}
                             className="ml-auto text-[10px] font-normal normal-case tracking-normal text-[#0f766e] underline underline-offset-2 hover:text-[#0c5e57]"
@@ -963,14 +948,14 @@ export default function HW() {
                             <GrowText value={r.label || ""} onChange={(t) => saveDayRows(dk, rowsOfDay(dk).map((x) => (x.id === r.id ? { ...x, label: t } : x)))} rows={1} />
                           </div>
                           <div className="min-w-0 flex-1 px-1.5 pt-[3px] pb-[2px]">
-                            <MealText boxRef={(el) => { mealBoxes.current[`${dk}-${r.key}`] = el; }} value={mealOf(dk, gp, r.key)} onChange={(t) => saveDayMeal(dk, r.key, t)} />
+                            <MealText boxRef={(el) => { mealBoxes.current[`${day}-${dk}-${r.key}`] = el; }} value={mealOf(dk, gp, r.key)} onChange={(t) => saveDayMeal(dk, r.key, t)} />
                           </div>
                           {/* The red square, then the grip, then the bin. */}
                           <span className="flex shrink-0 items-start gap-1.5 border-l border-neutral-400 px-1.5 pt-[5px] pb-[4px]">
                             {/* Highlight words in this line, then press: they turn red, or back to black if red. */}
                             <button
                               onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => toggleRed(mealBoxes.current[`${dk}-${r.key}`], (html) => saveDayMeal(dk, r.key, html))}
+                              onClick={() => toggleRed(mealBoxes.current[`${day}-${dk}-${r.key}`], (html) => saveDayMeal(dk, r.key, html))}
                               title="Turn the highlighted words red, or back to black"
                               className="flex h-[11px] w-[11px] shrink-0 items-center justify-center"
                             >
