@@ -579,6 +579,11 @@ export default function HW() {
   // withLink adds a column, right after the name, for where to buy: it reads "Link to
   // buy", and a click in the space beside the words opens the address to change it. An address typed into the details
   // before this column existed is read as the link.
+  // A to Z by Focus, blank Focus last.
+  const byFocus = (list) => {
+    const k = (r) => String(r.focus || "").replace(/<[^>]*>/g, "").trim().toLowerCase();
+    return [...list].sort((x, y) => (!k(x)) - (!k(y)) || k(x).localeCompare(k(y)));
+  };
   const columnsBlock = (key, cols) => (
     <>
       <div className="flex border-t border-black" style={{ backgroundColor: HEADER_BG }}>
@@ -599,7 +604,12 @@ export default function HW() {
           <div className="flex items-stretch border-t border-black">
             <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
               {cols.map(([field], i) => (
-                <span key={field} className={`min-w-0 px-2 pt-[3px] pb-[2px] ${i ? "border-l border-black" : ""}`}>
+                <span
+                  key={field}
+                  // Monitoring keeps A to Z by Focus: when you leave a Focus cell, the rows fall into order.
+                  onBlur={key === "monitoring" && field === "focus" ? () => saveList(key, byFocus(lists[key])) : undefined}
+                  className={`min-w-0 px-2 pt-[3px] pb-[2px] ${i ? "border-l border-black" : ""}`}
+                >
                   <GrowText value={m[field] || ""} onChange={(t) => editItem(key, m.id, { [field]: t })} rows={1} />
                 </span>
               ))}
