@@ -123,7 +123,14 @@ export default function HW() {
           medicines: Array.isArray(d.medicines) ? d.medicines : [],
           supplements: Array.isArray(d.supplements) ? d.supplements : [],
           fitness: Array.isArray(d.fitness) ? d.fitness : [],
-          monitoring: Array.isArray(d.monitoring) ? d.monitoring : [],
+          // Once: Monitoring put in A to Z order by Focus (blank Focus last). Rows keep all their text.
+          monitoring: (() => {
+            const m = Array.isArray(d.monitoring) ? d.monitoring : [];
+            if (d.monitoringSorted) return m;
+            const k = (r) => String(r.focus || "").replace(/<[^>]*>/g, "").trim().toLowerCase();
+            return [...m].sort((x, y) => (!k(x)) - (!k(y)) || k(x).localeCompare(k(y)));
+          })(),
+          monitoringSorted: true,
           diagnostics: Array.isArray(d.diagnostics) ? d.diagnostics : [],
           procedures: Array.isArray(d.procedures) ? d.procedures : [],
           vaccinations: Array.isArray(d.vaccinations) ? d.vaccinations : [],
