@@ -177,22 +177,33 @@ export default function HW() {
     nutrition.dayRows?.[day] || DAY_LINES.map((k) => ({ id: k, key: k, label: k.startsWith("Extra") ? "Extra" : "Meal" }));
   const saveDayRows = (day, rows) => {
     const next = { ...nutrition, dayRows: { ...(nutrition.dayRows || {}), [day]: rows } };
-    setNutrition(next);
-    persist({ foundational: notes, ...lists, nutrition: next });
+    commitNutrition(next, day);
   };
-  // Copy Monday: a day takes Monday's Home and Dubai lines, labels and meals, exactly.
-  const copyMonday = (day) => {
-    const days = { ...(nutrition.days || {}) };
-    const dayRows = { ...(nutrition.dayRows || {}) };
+  // Monday copied into a day: its Home and Dubai lines, labels and meals, exactly. Works on
+  // the given nutrition, so it can be run again on a change that is not saved yet.
+  const copyInto = (nut, day) => {
+    const days = { ...(nut.days || {}) };
+    const dayRows = { ...(nut.dayRows || {}) };
+    const rowsIn = (d) => nut.dayRows?.[d] || DAY_LINES.map((k) => ({ id: k, key: k, label: k.startsWith("Extra") ? "Extra" : "Meal" }));
+    const mealIn = (d, g, m) => nut.days?.[d]?.[m] ?? nut.meals?.[m]?.[g] ?? "";
     [["mon", "weekdays", day], ["mon@dubai", undefined, `${day}@dubai`]].forEach(([src, srcGroup, dest]) => {
-      const rows = rowsOfDay(src);
+      const rows = rowsIn(src);
       dayRows[dest] = rows.map((r) => ({ ...r }));
-      days[dest] = Object.fromEntries(rows.map((r) => [r.key, mealOf(src, srcGroup, r.key)]));
+      days[dest] = Object.fromEntries(rows.map((r) => [r.key, mealIn(src, srcGroup, r.key)]));
     });
-    const next = { ...nutrition, days, dayRows };
+    return { ...nut, days, dayRows };
+  };
+  // Saves a change to Nutrition. A change to Monday carries on to every day that matched
+  // Monday until now (same colour), so a copied day keeps following Monday. Once a day is
+  // changed itself it no longer matches, and goes its own way.
+  const commitNutrition = (next, changedDay) => {
+    if (String(changedDay).replace(/@dubai$/, "") === "mon" && twinOf.mon) {
+      DAYS.forEach(([d]) => { if (d !== "mon" && twinOf[d] === twinOf.mon) next = copyInto(next, d); });
+    }
     setNutrition(next);
     persist({ foundational: notes, ...lists, nutrition: next });
   };
+  const copyMonday = (day) => commitNutrition(copyInto(nutrition, day), day);
   const twinOf = (() => {
     const COLORS = ["#0f766e", "#9c7c33", "#C1440E", "#1d4ed8", "#7A0019", "#525252"];
     const byKey = {};
@@ -220,8 +231,7 @@ export default function HW() {
   const saveDayMeal = (day, meal, text) => {
     const days = nutrition.days || {};
     const next = { ...nutrition, days: { ...days, [day]: { ...(days[day] || {}), [meal]: text } } };
-    setNutrition(next);
-    persist({ foundational: notes, ...lists, nutrition: next });
+    commitNutrition(next, day);
   };
   // The days open in Nutrition. Each line opens and closes on its own,
   // and the chevron on the bar opens or closes them all at once.
