@@ -176,8 +176,9 @@ export default function HW() {
   // Each day's own lines: saved, or the usual six to start (Meal, Meal, Extra, Meal,
   // Extra, Meal). A line's text is kept under its key, so binning a line leaves the
   // others untouched.
+  // Considerations starts with six empty lines instead.
   const rowsOfDay = (day) =>
-    nutrition.dayRows?.[day] || DAY_LINES.map((k) => ({ id: k, key: k, label: k.startsWith("Extra") ? "Extra" : "Meal" }));
+    nutrition.dayRows?.[day] || (day === "consider" ? DAY_LINES.map((k) => ({ id: k, key: k, label: "" })) : null) || DAY_LINES.map((k) => ({ id: k, key: k, label: k.startsWith("Extra") ? "Extra" : "Meal" }));
   const saveDayRows = (day, rows) => {
     const next = { ...nutrition, dayRows: { ...(nutrition.dayRows || {}), [day]: rows } };
     commitNutrition(next, day);
@@ -916,17 +917,18 @@ export default function HW() {
                   <span className="flex-1" />
                   <ChevronDown size={12} className={`shrink-0 text-neutral-900 transition-transform ${open ? "rotate-180" : ""}`} />
                 </div>
-                {open && day !== "considerations" && (
+                {open && (
                   <div className="border-t border-black px-2 py-1.5" style={{ backgroundColor: "#FBEFEC" }}>
                     {/* A thin framed grid on the pink: Meal or Extra on the left, what it is on the
                         right. (A second, amber set was tried and set aside; its text stays saved.) */}
                     {/* The day's lines: each a label (Meal, Extra, or anything you type) and what
                         it is; lines can be added under the frame and binned. */}
                     {/* Two tables a day: Home on top, Dubai under it, each with its own title bar and Add. */}
-                    {(OWN_DAYS.includes(day) ? [[day, group, "Home"], [`${day}@dubai`, undefined, "Dubai"]] : [["mon", "weekdays", "Home"], ["mon@dubai", undefined, "Dubai"]]).map(([dk, gp, title], ti) => (
+                    {(day === "considerations" ? [["consider", undefined, null]] : OWN_DAYS.includes(day) ? [[day, group, "Home"], [`${day}@dubai`, undefined, "Dubai"]] : [["mon", "weekdays", "Home"], ["mon@dubai", undefined, "Dubai"]]).map(([dk, gp, title], ti) => (
                     <div key={dk} className={ti ? "mt-3" : ""}>
                     <div className="border border-neutral-400">
-                      <div className="flex h-[21px] items-center border-b border-neutral-400 px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900" style={{ backgroundColor: "#F4D3CA" }}>
+                      {/* Considerations is one table with no title bar, and no Dubai. */}
+                      {title && <div className="flex h-[21px] items-center border-b border-neutral-400 px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900" style={{ backgroundColor: "#F4D3CA" }}>
                         {title}
                         {/* Any day but Monday can take Monday's meals, Home and Dubai both. */}
                         {!ti && day === "fri" && (
@@ -937,7 +939,7 @@ export default function HW() {
                             Copy Monday
                           </button>
                         )}
-                      </div>
+                      </div>}
                       {rowsOfDay(dk).map((r, mi) => (
                         <div key={r.id} {...dropProps(`nut-${dk}`, mi, (from, to) => saveDayRows(dk, moved(rowsOfDay(dk), from, to)))}>
                         {marker(`nut-${dk}`, mi)}
@@ -981,7 +983,8 @@ export default function HW() {
                     ))}
                   </div>
                 )}
-                {open && day === "considerations" && (
+                {/* The old Considerations text box is set aside: the lines above replace it. Its text stays saved. */}
+                {false && open && day === "considerations" && (
                   <div className="flex items-start gap-2 border-t border-black px-2 py-1 [&_textarea]:text-[#C1440E]" style={{ backgroundColor: "#F4D3CA" }}>
                     <div className="min-w-0 flex-1">
                       <GrowText value={nutrition.considerations || ""} onChange={(t) => saveConsiderations(t)} rows={2} bullets boxRef={considerationsBox} spell />
