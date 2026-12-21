@@ -905,13 +905,13 @@ export default function HW() {
                   className={`flex h-[21px] cursor-pointer select-none items-center gap-2 border-t border-black px-2 ${day === todayKey ? "bg-[#FBEFEC]" : ""}`}
                 >
                   {/* Days as three letters in a fixed width, so the = marks line up exactly. */}
-                  {editLabel(`day-${day}`, day === "considerations" ? name : name.slice(0, 3), "text-[11px] leading-none text-neutral-900", day === "considerations" ? "" : "w-[24px] shrink-0")}
+                  {editLabel(`day-${day}`, day === "considerations" ? name : name.slice(0, 3), "text-[11px] leading-none text-neutral-900", day === "considerations" || day === "fri" ? "shrink-0" : "w-[24px] shrink-0")}
                   {/* Friday alone has its own meals: its orange circle copies Monday's in, in one click. */}
                   {day === "fri" && (
                     <button
                       onClick={(e) => { e.stopPropagation(); copyMonday(day); }}
                       title="Copy Monday's meals into Friday"
-                      className="h-[12px] w-[12px] shrink-0 rounded-full bg-[#E07B00] hover:opacity-80"
+                      className="-ml-1 h-[7px] w-[7px] shrink-0 rounded-full bg-[#E07B00] hover:opacity-80"
                     />
                   )}
                   <span className="flex-1" />
