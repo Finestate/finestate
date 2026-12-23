@@ -341,7 +341,7 @@ export default function HW() {
                                     </span>
                                   </div>
                                 ) : (
-                                  <GrowText value={r.text || ""} onChange={(t) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, text: t } : y)) }))} rows={1} />
+                                  <GrowText oneLine value={r.text || ""} onChange={(t) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, text: t } : y)) }))} rows={1} />
                                 )}
                               </div>
                               {/* The grip sits just left of the bin. */}
@@ -1384,10 +1384,13 @@ function MealText({ value, onChange, boxRef }) {
   );
 }
 
-function GrowText({ value, onChange, rows = 2, autoFocus = false, bullets = false, boxRef = null, spell = true }) {
+// oneLine: Enter does not start a new line, and a stray line break left at the end is not shown.
+function GrowText({ value: raw, onChange, rows = 2, autoFocus = false, bullets = false, boxRef = null, spell = true, oneLine = false }) {
+  const value = oneLine ? String(raw || "").replace(/\n+$/, "") : raw;
   const ref = useRef(null);
   if (boxRef) boxRef.current = ref.current;
   const onKeyDown = (e) => {
+    if (oneLine && e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); return; }
     if (!bullets || e.key !== "Enter" || e.shiftKey) return;
     const el = e.currentTarget;
     const at = el.selectionStart;
@@ -1405,6 +1408,20 @@ function GrowText({ value, onChange, rows = 2, autoFocus = false, bullets = fals
     const el = ref.current;
     if (el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
   }, [value]);
+  // Measured again when the box changes width, so a line never stays taller than its text.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let w = el.offsetWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.offsetWidth === w) return;
+      w = el.offsetWidth;
+      el.style.height = "auto";
+      el.style.height = el.scrollHeight + "px";
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <textarea
       ref={(el) => { ref.current = el; if (boxRef) boxRef.current = el; }}
