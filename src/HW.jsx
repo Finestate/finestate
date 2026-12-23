@@ -341,7 +341,7 @@ export default function HW() {
                                     </span>
                                   </div>
                                 ) : (
-                                  <GrowText oneLine value={r.text || ""} onChange={(t) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, text: t } : y)) }))} rows={1} />
+                                  <GrowText value={r.text || ""} onChange={(t) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, text: t } : y)) }))} rows={1} />
                                 )}
                               </div>
                               {/* The grip sits just left of the bin. */}
