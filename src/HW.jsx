@@ -366,9 +366,9 @@ export default function HW() {
                                 <BibleChat topic="fashion" chat={r.chat || []} onChange={(chat) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, chat } : y)) }))} />
                               </div>
                             )}
-                            {/* Under an open dropdown row: one big writing area on white, as long as you like. */}
+                            {/* Under an open dropdown row: one big writing area, same colour as the rows, as long as you like. */}
                             {r.open && (
-                              <div className="border-t border-neutral-400 bg-white px-1.5 pt-[3px] pb-[2px]">
+                              <div className="border-t border-neutral-400 px-1.5 pt-[3px] pb-[2px]">
                                 <GrowText value={bodyOf} onChange={(t) => editRow({ body: t })} rows={3} />
                               </div>
                             )}
