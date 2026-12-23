@@ -320,7 +320,11 @@ export default function HW() {
                       {/* A plain list: one line each, added and binned as you go. */}
                       {(g.rows || []).length > 0 && (
                         <div className="border border-neutral-400">
-                          {g.rows.map((r, ri) => (
+                          {g.rows.map((r, ri) => {
+                            const editRow = (fields) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, ...fields } : y)) }));
+                            const subs = r.subs || [];
+                            const sk = `list-${g.id}-${r.id}`;
+                            return (
                             <div key={r.id} {...dropProps(`list-${g.id}`, ri, (from, to) => editGroup(g.id, (x) => ({ ...x, rows: moved(x.rows, from, to) })))}>
                             {marker(`list-${g.id}`, ri)}
                             <div className={`flex items-stretch ${ri ? "border-t border-neutral-400" : ""}`}>
@@ -346,6 +350,12 @@ export default function HW() {
                               </div>
                               {/* The grip sits just left of the bin. */}
                               <span className="flex shrink-0 items-start gap-1.5 border-l border-neutral-400 px-1.5 pt-[5px] pb-[4px]">
+                                {/* A dropdown row has its chevron first. */}
+                                {r.drop && (
+                                  <button onClick={() => editRow({ open: !r.open })} title={r.open ? "Close" : "Open"} className="flex shrink-0 items-center text-neutral-900 hover:text-[#9c7c33]">
+                                    <ChevronDown size={11} className={`transition-transform ${r.open ? "rotate-180" : ""}`} />
+                                  </button>
+                                )}
                                 {grip(`list-${g.id}`, ri, true)}
                                 {binBtn(() => editGroup(g.id, (x) => ({ ...x, rows: x.rows.filter((y) => y.id !== r.id) })))}
                               </span>
@@ -356,17 +366,53 @@ export default function HW() {
                                 <BibleChat topic="fashion" chat={r.chat || []} onChange={(chat) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, chat } : y)) }))} />
                               </div>
                             )}
+                            {/* Under an open dropdown row: its own lines on white, as many as you like. */}
+                            {r.drop && r.open && (
+                              <div className="border-t border-neutral-400 bg-white">
+                                {subs.map((x, xi) => (
+                                  <div key={x.id} {...dropProps(sk, xi, (from, to) => editRow({ subs: moved(subs, from, to) }))}>
+                                    {marker(sk, xi)}
+                                    <div className={`flex items-stretch ${xi ? "border-t border-neutral-300" : ""}`}>
+                                      <div className="min-w-0 flex-1 px-1.5 pt-[3px] pb-[2px]">
+                                        <GrowText value={x.text || ""} onChange={(t) => editRow({ subs: subs.map((y) => (y.id === x.id ? { ...y, text: t } : y)) })} rows={1} />
+                                      </div>
+                                      <span className="flex shrink-0 items-start gap-1.5 border-l border-neutral-300 px-1.5 pt-[5px] pb-[4px]">
+                                        {grip(sk, xi, true)}
+                                        {binBtn(() => editRow({ subs: subs.filter((y) => y.id !== x.id) }))}
+                                      </span>
+                                    </div>
+                                  </div>
+                                ))}
+                                {marker(sk, subs.length)}
+                                <button
+                                  onClick={() => editRow({ subs: [...subs, { id: newId(), text: "" }] })}
+                                  className={`flex h-[21px] w-full items-center pl-1.5 text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57] ${subs.length ? "border-t border-neutral-300" : ""}`}
+                                >
+                                  Add
+                                </button>
+                              </div>
+                            )}
                             </div>
-                          ))}
+                            );
+                          })}
                           {marker(`list-${g.id}`, g.rows.length)}
                         </div>
                       )}
-                      <button
-                        onClick={() => editGroup(g.id, (x) => ({ ...x, rows: [...(x.rows || []), { id: newId(), text: "" }] }))}
-                        className="flex h-[18px] items-center pl-[7px] text-[11px] font-bold leading-none text-[#0f766e] hover:text-[#0c5e57]"
-                      >
-                        Add
-                      </button>
+                      <div className="flex h-[18px] items-center gap-3 pl-[7px]">
+                        <button
+                          onClick={() => editGroup(g.id, (x) => ({ ...x, rows: [...(x.rows || []), { id: newId(), text: "" }] }))}
+                          className="text-[11px] font-bold leading-none text-[#0f766e] hover:text-[#0c5e57]"
+                        >
+                          Add
+                        </button>
+                        {/* A row that opens onto lines of its own. */}
+                        <button
+                          onClick={() => editGroup(g.id, (x) => ({ ...x, rows: [...(x.rows || []), { id: newId(), text: "", drop: true, open: true, subs: [] }] }))}
+                          className="text-[11px] font-bold leading-none text-[#0f766e] hover:text-[#0c5e57]"
+                        >
+                          Add dropdown
+                        </button>
+                      </div>
                     </>
                   ) : (
                   <>
