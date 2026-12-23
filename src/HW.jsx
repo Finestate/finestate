@@ -366,30 +366,10 @@ export default function HW() {
                                 <BibleChat topic="fashion" chat={r.chat || []} onChange={(chat) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, chat } : y)) }))} />
                               </div>
                             )}
-                            {/* Under an open dropdown row: its own lines on white, as many as you like. */}
+                            {/* Under an open dropdown row: one big writing area on white, as long as you like. */}
                             {r.drop && r.open && (
-                              <div className="border-t border-neutral-400 bg-white">
-                                {subs.map((x, xi) => (
-                                  <div key={x.id} {...dropProps(sk, xi, (from, to) => editRow({ subs: moved(subs, from, to) }))}>
-                                    {marker(sk, xi)}
-                                    <div className={`flex items-stretch ${xi ? "border-t border-neutral-300" : ""}`}>
-                                      <div className="min-w-0 flex-1 px-1.5 pt-[3px] pb-[2px]">
-                                        <GrowText value={x.text || ""} onChange={(t) => editRow({ subs: subs.map((y) => (y.id === x.id ? { ...y, text: t } : y)) })} rows={1} />
-                                      </div>
-                                      <span className="flex shrink-0 items-start gap-1.5 border-l border-neutral-300 px-1.5 pt-[5px] pb-[4px]">
-                                        {grip(sk, xi, true)}
-                                        {binBtn(() => editRow({ subs: subs.filter((y) => y.id !== x.id) }))}
-                                      </span>
-                                    </div>
-                                  </div>
-                                ))}
-                                {marker(sk, subs.length)}
-                                <button
-                                  onClick={() => editRow({ subs: [...subs, { id: newId(), text: "" }] })}
-                                  className={`flex h-[21px] w-full items-center pl-1.5 text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57] ${subs.length ? "border-t border-neutral-300" : ""}`}
-                                >
-                                  Add
-                                </button>
+                              <div className="border-t border-neutral-400 bg-white px-1.5 pt-[3px] pb-[2px]">
+                                <GrowText value={r.body ?? (r.subs || []).map((x) => x.text || "").filter(Boolean).join("\n")} onChange={(t) => editRow({ body: t })} rows={3} />
                               </div>
                             )}
                             </div>
