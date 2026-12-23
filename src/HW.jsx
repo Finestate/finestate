@@ -323,7 +323,7 @@ export default function HW() {
                           {g.rows.map((r, ri) => {
                             const editRow = (fields) => editGroup(g.id, (x) => ({ ...x, rows: x.rows.map((y) => (y.id === r.id ? { ...y, ...fields } : y)) }));
                             const subs = r.subs || [];
-                            const sk = `list-${g.id}-${r.id}`;
+                            const bodyOf = r.body ?? (r.subs || []).map((x) => x.text || "").filter(Boolean).join("\n");
                             return (
                             <div key={r.id} {...dropProps(`list-${g.id}`, ri, (from, to) => editGroup(g.id, (x) => ({ ...x, rows: moved(x.rows, from, to) })))}>
                             {marker(`list-${g.id}`, ri)}
@@ -350,9 +350,9 @@ export default function HW() {
                               </div>
                               {/* The grip sits just left of the bin. */}
                               <span className="flex shrink-0 items-start gap-1.5 border-l border-neutral-400 px-1.5 pt-[5px] pb-[4px]">
-                                {/* A dropdown row has its chevron first. */}
-                                {r.drop && (
-                                  <button onClick={() => editRow({ open: !r.open })} title={r.open ? "Close" : "Open"} className="flex shrink-0 items-center text-neutral-900 hover:text-[#9c7c33]">
+                                {/* Every row has a chevron: it opens a writing area underneath. Red once something is written there. */}
+                                {(
+                                  <button onClick={() => editRow({ open: !r.open })} title={r.open ? "Close" : "Open"} className={`flex shrink-0 items-center hover:text-[#9c7c33] ${String(bodyOf).trim() ? "text-[#C1440E]" : "text-neutral-900"}`}>
                                     <ChevronDown size={11} className={`transition-transform ${r.open ? "rotate-180" : ""}`} />
                                   </button>
                                 )}
@@ -367,9 +367,9 @@ export default function HW() {
                               </div>
                             )}
                             {/* Under an open dropdown row: one big writing area on white, as long as you like. */}
-                            {r.drop && r.open && (
+                            {r.open && (
                               <div className="border-t border-neutral-400 bg-white px-1.5 pt-[3px] pb-[2px]">
-                                <GrowText value={r.body ?? (r.subs || []).map((x) => x.text || "").filter(Boolean).join("\n")} onChange={(t) => editRow({ body: t })} rows={3} />
+                                <GrowText value={bodyOf} onChange={(t) => editRow({ body: t })} rows={3} />
                               </div>
                             )}
                             </div>
@@ -378,25 +378,12 @@ export default function HW() {
                           {marker(`list-${g.id}`, g.rows.length)}
                         </div>
                       )}
-                      {/* One Add: it opens a little menu, Row on top of Dropdown row. */}
-                      <div className="relative flex h-[18px] items-center pl-[7px]">
-                        <button onClick={() => setAddMenu(addMenu === g.id ? null : g.id)} className="flex items-center gap-0.5 text-[11px] font-bold leading-none text-[#0f766e] hover:text-[#0c5e57]">
-                          Add <ChevronDown size={11} strokeWidth={3} className={`transition-transform ${addMenu === g.id ? "rotate-180" : ""}`} />
-                        </button>
-                        {addMenu === g.id && (
-                          <>
-                            <div className="fixed inset-0 z-40" onClick={() => setAddMenu(null)} />
-                            <div className="absolute left-[7px] top-full z-50 border border-neutral-400 bg-white text-[11px] text-neutral-900 shadow">
-                              <button onClick={() => { editGroup(g.id, (x) => ({ ...x, rows: [...(x.rows || []), { id: newId(), text: "" }] })); setAddMenu(null); }} className="block h-[21px] w-full whitespace-nowrap px-2 text-left hover:bg-[#FBEFEC]">
-                                Row
-                              </button>
-                              <button onClick={() => { editGroup(g.id, (x) => ({ ...x, rows: [...(x.rows || []), { id: newId(), text: "", drop: true, open: true, subs: [] }] })); setAddMenu(null); }} className="block h-[21px] w-full whitespace-nowrap border-t border-neutral-400 px-2 text-left hover:bg-[#FBEFEC]">
-                                Dropdown row
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
+                      <button
+                        onClick={() => editGroup(g.id, (x) => ({ ...x, rows: [...(x.rows || []), { id: newId(), text: "" }] }))}
+                        className="flex h-[18px] items-center pl-[7px] text-[11px] font-bold leading-none text-[#0f766e] hover:text-[#0c5e57]"
+                      >
+                        Add
+                      </button>
                     </>
                   ) : (
                   <>
