@@ -29,7 +29,7 @@ import Bookmarks from "./Bookmarks.jsx";
 import Assets from "./Assets.jsx";
 import Calculations from "./Calculations.jsx";
 import HW from "./HW.jsx";
-import { TimerWatcher } from "./MiniTimer.jsx";
+import MiniTimer, { TimerWatcher } from "./MiniTimer.jsx";
 import KnowledgeFeeds from "./KnowledgeFeeds.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import Auth from "./Auth.jsx";
@@ -142,6 +142,8 @@ function TopBar({ email, isRealAdmin, users, viewAs, onViewAs, onSignOut, onGo }
       <button onClick={() => onGo("admin/planning")} title="Planning" aria-label="Planning" className="cursor-pointer">
         <img src={infinityImg} alt="FI" className="h-5 w-auto" />
       </button>
+      {/* The timer, up here beside the mark so it shows on every page. */}
+      <MiniTimer />
       <div className="flex-1" />
       <div className="group relative flex items-center">
         <button className="inline-flex items-center gap-1 text-[11px] text-neutral-500 transition-colors group-hover:text-neutral-800">
