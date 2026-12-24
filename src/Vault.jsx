@@ -268,24 +268,22 @@ export default function Vault() {
     </>
   );
 
+  // A plain box like the other sites' popups: one field, Submit and Cancel. Stays until one is pressed.
   const gatePopup = gate && (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
-      <div className="w-72 border border-black bg-white shadow-lg">
-        {bar("Vault code")}
-        <div className="space-y-1.5 px-2 py-2">
-          {gate.msg && <p className="text-[11px] font-bold text-[#C1440E]">{gate.msg}</p>}
-          <input
-            autoFocus
-            type="password"
-            value={codeIn}
-            onChange={(e) => setCodeIn(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && codeIn) gate.run(codeIn); }}
-            className="block h-[21px] w-full border border-neutral-400 px-1.5 text-[11px] outline-none focus:border-black"
-          />
-          <div className="flex justify-end gap-3">
-            <button onClick={() => setGate(null)} className="text-[11px] text-neutral-700 hover:text-neutral-900">Cancel</button>
-            <button disabled={!codeIn} onClick={() => gate.run(codeIn)} className="text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57] disabled:opacity-40">Unlock</button>
-          </div>
+      <div className="w-[380px] rounded-xl border border-[#C1440E] bg-white px-6 py-6 text-center shadow-xl">
+        {gate.msg && <p className="mb-2 text-[12px] text-[#C1440E]">{gate.msg}</p>}
+        <input
+          autoFocus
+          type="password"
+          value={codeIn}
+          onChange={(e) => setCodeIn(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && codeIn) gate.run(codeIn); }}
+          className="mx-auto block h-[26px] w-56 rounded border border-neutral-300 px-2 text-[12px] outline-none focus:border-[#C1440E]"
+        />
+        <div className="mt-4 flex justify-center gap-6 text-[12px] font-medium uppercase tracking-wide text-[#C1440E]">
+          <button disabled={!codeIn} onClick={() => gate.run(codeIn)} className="hover:opacity-70 disabled:opacity-40">Submit</button>
+          <button onClick={() => setGate(null)} className="hover:opacity-70">Cancel</button>
         </div>
       </div>
     </div>
