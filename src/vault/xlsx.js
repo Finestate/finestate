@@ -44,11 +44,39 @@ const colIndex = (ref) => {
   return m[1].split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
 };
 
+// Numbers as Excel shows them: dates written out (not their day count), no float noise,
+// long numbers in full (never 1.2E+15).
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const isDateFmt = (id, code) => (id >= 14 && id <= 22) || (id >= 45 && id <= 47) || (!!code && /[dmyh]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]/g, "")));
+const showNumber = (raw, fmt) => {
+  const n = Number(raw);
+  if (raw === "" || !isFinite(n)) return raw;
+  if (fmt && isDateFmt(fmt.id, fmt.code)) {
+    const d = new Date(Math.round((n - 25569) * 86400000));
+    const day = n >= 1 ? `${String(d.getUTCDate()).padStart(2, "0")} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}` : "";
+    const hasTime = n % 1 !== 0 || /h/i.test(fmt.code || "");
+    const time = hasTime ? `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}` : "";
+    return [day, time].filter(Boolean).join(" ");
+  }
+  if (Number.isInteger(n)) return BigInt(Math.round(n)).toString();
+  return String(Number(n.toPrecision(15)));
+};
+
 export async function readXlsx(file) {
   const z = await unzip(await file.arrayBuffer());
   const shared = [];
   const ss = await z.read("xl/sharedStrings.xml");
   if (ss) kids(xml(ss), "si").forEach((si) => shared.push(kids(si, "t").map((t) => t.textContent).join("")));
+  // Each cell style's number format, to spot dates.
+  const fmts = [];
+  const st = await z.read("xl/styles.xml");
+  if (st) {
+    const doc = xml(st);
+    const codes = {};
+    kids(doc, "numFmt").forEach((n) => { codes[n.getAttribute("numFmtId")] = n.getAttribute("formatCode"); });
+    const xfs = kids(doc, "cellXfs")[0];
+    if (xfs) kids(xfs, "xf").forEach((x) => { const id = Number(x.getAttribute("numFmtId") || 0); fmts.push({ id, code: codes[id] || "" }); });
+  }
   const wb = xml(await z.read("xl/workbook.xml"));
   const rels = xml((await z.read("xl/_rels/workbook.xml.rels")) || "<r/>");
   const target = {};
@@ -72,6 +100,7 @@ export async function readXlsx(file) {
           const vEl = kids(c, "v")[0];
           val = vEl ? vEl.textContent : "";
           if (type === "s") val = shared[Number(val)] ?? "";
+          else if (!type || type === "n") val = showNumber(val, fmts[Number(c.getAttribute("s") || 0)]);
         }
         r[at >= 0 ? at : ci] = val;
       });
