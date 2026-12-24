@@ -309,7 +309,20 @@ export default function Vault() {
     );
 
   const s = q.trim().toLowerCase();
-  const rows = table ? table.rows.filter((r) => !s || r.cells.join(" ").toLowerCase().includes(s)) : [];
+  // Within each section the rows always show A to Z by the first column (account name); blank rows last.
+  const byName = (x, y) => {
+    const p = String(x.cells[0] || "").trim(), q = String(y.cells[0] || "").trim();
+    if (!p || !q) return p ? -1 : q ? 1 : 0;
+    return p.localeCompare(q, undefined, { sensitivity: "base", numeric: true });
+  };
+  const sorted = [];
+  if (table) {
+    let group = [];
+    const flush = () => { sorted.push(...group.sort(byName)); group = []; };
+    table.rows.forEach((r) => { if (r.section !== undefined) { flush(); sorted.push(r); } else group.push(r); });
+    flush();
+  }
+  const rows = sorted.filter((r) => !s || r.cells.join(" ").toLowerCase().includes(s));
   // Every column the same width.
   // Every column the same width, then the narrow editing column at the far right.
   const cols = table ? `repeat(${Math.max(1, table.headers.length)}, minmax(0, 1fr)) 58px` : "1fr";
