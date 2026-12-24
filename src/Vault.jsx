@@ -322,13 +322,11 @@ export default function Vault() {
           <span className="flex items-start justify-center gap-1.5 border-l border-black pt-[5px]">
             <button onClick={() => addRow(row.id)} title="Add a row under these headings" className="text-[#0f766e] hover:text-[#0c5e57]"><Plus size={11} strokeWidth={3} /></button>
             <button onClick={() => addSection(row.id)} title="Add a new section here" className="text-neutral-900 hover:text-[#9c7c33]"><ListPlus size={11} /></button>
-            <button onClick={() => binSection(row)} title="Remove this section heading (its rows stay)" className="text-neutral-900 hover:text-[#C1440E]"><Trash2 size={11} /></button>
           </span>
         ) : (
           <span className="flex items-start justify-center gap-1.5 border-l border-black pt-[5px] text-neutral-900">
             <Plus size={11} strokeWidth={3} />
             <ListPlus size={11} />
-            <Trash2 size={11} />
           </span>
         )}
       </div>
