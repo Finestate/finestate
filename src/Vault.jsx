@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Eye, Copy, Search, Upload, X, Lock, Plus, Trash2, Pencil } from "lucide-react";
+import { Eye, Copy, Search, Upload, X, Lock, Plus, Trash2, Pencil, Download } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { readXlsx } from "./vault/xlsx.js";
 
@@ -128,6 +128,43 @@ export default function Vault() {
   };
 
   // Show or copy one locked cell. Needs the vault code; it is asked once and kept for five minutes.
+  // Download: the whole vault as a spreadsheet file (CSV), passwords shown. Needs the vault code.
+  const [dlAsk, setDlAsk] = useState(false);
+  const [dlCode, setDlCode] = useState("");
+  const download = async (typed) => {
+    const fresh = code.current.v && Date.now() - code.current.at < CODE_MS;
+    const c = typed ?? (fresh ? code.current.v : "");
+    if (!c) { setDlAsk(true); setDlCode(""); return; }
+    try {
+      const j = await call("export", { code: c });
+      code.current = { v: c, at: Date.now() };
+      setDlAsk(false);
+      setErr("");
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [];
+      j.tables.forEach((t, ti) => {
+        if (ti) lines.push("");
+        if (j.tables.length > 1) lines.push(esc(t.name));
+        lines.push(t.headers.map(esc).join(","));
+        t.rows.forEach((r) => {
+          if (r.section) { lines.push(""); lines.push(esc(r.section.toUpperCase())); lines.push(t.headers.map(esc).join(",")); }
+          else lines.push(r.cells.map(esc).join(","));
+        });
+      });
+      const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Logins ${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) {
+      code.current = { v: "", at: 0 };
+      setErr(e.message);
+      if (e.lockedUntil) { setLockedUntil(e.lockedUntil); setDlAsk(false); }
+      setDlCode("");
+    }
+  };
+
   const reveal = async (row, col, copy, typed) => {
     const fresh = code.current.v && Date.now() - code.current.at < CODE_MS;
     const c = typed ?? (fresh ? code.current.v : "");
@@ -284,7 +321,13 @@ export default function Vault() {
         {bar(
           "Logins",
           // Search, built into the bar at the far right. (Import is set aside now the sheet is in.)
-          <span className="flex items-center">
+          <span className="flex items-center gap-3">
+            {/* Download the whole table, passwords shown; asks the vault code first. */}
+            {dlAsk ? (
+              <input autoFocus type="password" value={dlCode} onChange={(e) => setDlCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") download(dlCode); if (e.key === "Escape") setDlAsk(false); }} onBlur={() => setDlAsk(false)} placeholder="Vault code" className="h-[15px] w-24 border border-black bg-[#FFE4B3] px-1 text-[11px] outline-none" />
+            ) : (
+              <button onClick={() => download()} title="Download the whole table (passwords shown)" className="text-neutral-900 hover:text-[#9c7c33]"><Download size={12} strokeWidth={2.5} /></button>
+            )}
             <span className="-mr-1 flex h-[15px] items-center gap-1 border border-black bg-[#FFE4B3] px-1">
               <Search size={11} className="shrink-0 text-neutral-900" />
               <input value={q} onChange={(e) => setQ(e.target.value)} className="h-[13px] w-28 bg-transparent text-[11px] leading-none text-neutral-900 outline-none" />

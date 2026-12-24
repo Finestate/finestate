@@ -213,6 +213,30 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    // The whole vault with every password shown, for a download. Needs the vault code, and is logged.
+    if (job === "export") {
+      if (!doc.code) return res.status(400).json({ error: "Set a vault code first" });
+      const t = await readTries(doc);
+      if (t.until > Date.now()) return res.status(423).json({ error: "Locked after too many wrong tries", lockedUntil: t.until });
+      if (!same(codePrint(key, body.code || ""), doc.code)) {
+        const n = (t.n || 0) + 1;
+        const nt = n >= MAX_TRIES ? { n: 0, until: Date.now() + LOCK_SECONDS * 1000 } : { n, until: 0 };
+        await saveTries(doc, nt);
+        doc.log = [{ at: new Date().toISOString(), what: "Wrong vault code (download)" }, ...doc.log].slice(0, 500);
+        await writeDoc(token, doc);
+        return res.status(403).json({ error: nt.until ? "Wrong vault code. Locked for 15 minutes" : `Wrong vault code (${MAX_TRIES - n} tries left)`, lockedUntil: nt.until || 0 });
+      }
+      if (t.n) await saveTries(doc, { n: 0, until: 0 });
+      const tables = doc.tables.map((tb) => ({
+        name: tb.name,
+        headers: tb.headers,
+        rows: tb.rows.filter((r) => !r.hidden).map((r) => (r.section ? { section: r.section } : { cells: tb.headers.map((_, ci) => (r.enc?.[ci] ? unlock(key, r.enc[ci]) : r.cells[ci] || "")) })),
+      }));
+      doc.log = [{ at: new Date().toISOString(), what: "Downloaded the whole vault" }, ...doc.log].slice(0, 500);
+      await writeDoc(token, doc);
+      return res.status(200).json({ tables });
+    }
+
     // Shows one password: needs the vault code, counts wrong tries, and logs every reveal.
     if (job === "reveal") {
       if (!doc.code) return res.status(400).json({ error: "Set a vault code first" });
