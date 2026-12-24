@@ -298,7 +298,7 @@ export default function Vault() {
             placeholder="Section name"
             onBlur={(e) => e.target.value !== name && (row ? renameSection(row, e.target.value) : retitle(e.target.value))}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className={`w-full bg-transparent outline-none placeholder:text-neutral-500 ${head}`}
+            className={`w-full bg-transparent outline-none placeholder:text-neutral-900 ${head}`}
           />
         )}
       </div>
