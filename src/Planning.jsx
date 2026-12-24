@@ -2316,7 +2316,7 @@ export default function Planning() {
                         <button
                           onClick={() => savePoints(b, { ...boards[b].points, ...Object.fromEntries(gs.map((g) => [g, (boards[b].points[g] || []).map((p) => ((p.subs || []).length ? { ...p, subsClosed: allOpen } : p))])) })}
                           title={allOpen ? "Close all sub lists" : "Open all sub lists"}
-                          className="absolute right-1 top-1 z-10 flex items-center text-[#9D00FF] hover:opacity-70"
+                          className="absolute right-1.5 top-1.5 z-10 flex h-[15px] items-center text-[#9D00FF] hover:opacity-70"
                         >
                           {allOpen ? <Minus size={12} strokeWidth={3} /> : <Plus size={12} strokeWidth={3} />}
                         </button>
