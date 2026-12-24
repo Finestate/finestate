@@ -44,7 +44,7 @@ async function readDoc(token) {
   if (!r.ok) throw new Error("Could not read the vault");
   const rows = await r.json();
   const d = rows?.[0]?.data || {};
-  return { items: Array.isArray(d.items) ? d.items : [], code: d.code || "", log: Array.isArray(d.log) ? d.log : [], tries: d.tries || null };
+  return { tables: Array.isArray(d.tables) ? d.tables : [], code: d.code || "", log: Array.isArray(d.log) ? d.log : [], tries: d.tries || null };
 }
 async function writeDoc(token, data) {
   const r = await fetch(`${SB_URL}/rest/v1/admin_docs`, {
@@ -65,10 +65,20 @@ async function saveTries(doc, t) {
   doc.tries = t;
 }
 
+// The spreadsheet is kept exactly as it was: each sheet a table, same headings, same rows,
+// every cell as written. Cells in a locked column are kept only as locked text.
 // What the page may see: everything except the locked text itself.
-const plain = (it) => ({ id: it.id, service: it.service || "", url: it.url || "", username: it.username || "", site: it.site || "", note: it.note || "", hasSecret: !!it.enc, updated: it.updated || null });
-const clip = (v, n = 500) => String(v ?? "").slice(0, n);
+const view = (t) => ({
+  id: t.id, name: t.name, headers: t.headers, locked: t.locked,
+  rows: t.rows.map((r) => ({ id: r.id, cells: r.cells, has: Object.keys(r.enc || {}).filter((k) => r.enc[k]).map(Number) })),
+});
+const clip = (v, n = 4000) => String(v ?? "").slice(0, n);
 const newId = () => "v" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
+const where = (doc, b) => {
+  const t = doc.tables.find((x) => x.id === b.table);
+  const r = t?.rows.find((x) => x.id === b.row);
+  return { t, r };
+};
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -83,7 +93,7 @@ export default async function handler(req, res) {
 
     if (job === "list") {
       const t = await readTries(doc);
-      return res.status(200).json({ items: doc.items.map(plain), hasCode: !!doc.code, lockedUntil: t.until > Date.now() ? t.until : 0, log: doc.log.slice(0, 50) });
+      return res.status(200).json({ tables: doc.tables.map(view), hasCode: !!doc.code, lockedUntil: t.until > Date.now() ? t.until : 0, log: doc.log.slice(0, 50) });
     }
 
     // The vault code: set once, or changed with the old one.
@@ -96,32 +106,51 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    // Adds or changes one login. A new password is locked before it is saved; leaving it out keeps the old one.
-    if (job === "save") {
-      const f = body.item || {};
-      const id = f.id || newId();
-      const old = doc.items.find((x) => x.id === id) || {};
-      const next = { ...old, id, service: clip(f.service, 200), url: clip(f.url), username: clip(f.username, 300), site: clip(f.site, 60), note: clip(f.note, 2000), updated: new Date().toISOString() };
-      if (typeof f.secret === "string" && f.secret !== "") next.enc = lock(key, clip(f.secret, 2000));
-      doc.items = old.id ? doc.items.map((x) => (x.id === id ? next : x)) : [...doc.items, next];
+    // Sheets from the spreadsheet, exactly as they are. Each cell in a locked column is locked here.
+    if (job === "import") {
+      const added = [];
+      for (const sh of (Array.isArray(body.tables) ? body.tables : []).slice(0, 50)) {
+        const headers = (sh.headers || []).map((h) => clip(h, 300));
+        const locked = (sh.locked || []).map(Number).filter((n) => n >= 0 && n < headers.length);
+        let name = clip(sh.name || "Sheet", 100);
+        while (doc.tables.some((x) => x.name === name)) name += " (2)";
+        const rows = (sh.rows || []).slice(0, 5000).map((cells) => {
+          const enc = {};
+          const plainCells = headers.map((_, ci) => {
+            const v = clip(cells?.[ci]);
+            if (locked.includes(ci)) { if (v !== "") enc[ci] = lock(key, v); return ""; }
+            return v;
+          });
+          return { id: newId(), cells: plainCells, enc };
+        });
+        const t = { id: newId(), name, headers, locked, rows };
+        doc.tables.push(t);
+        added.push(rows.length);
+      }
       await writeDoc(token, doc);
-      return res.status(200).json({ item: plain(next) });
+      return res.status(200).json({ added: added.reduce((a, b) => a + b, 0), tables: doc.tables.map(view) });
     }
 
-    // Many at once, from the spreadsheet: each row's password is locked here, then all saved together.
-    if (job === "import") {
-      const rows = Array.isArray(body.rows) ? body.rows.slice(0, 2000) : [];
-      const now = new Date().toISOString();
-      const added = rows
-        .filter((r) => String(r.service || r.username || r.secret || "").trim())
-        .map((r) => {
-          const it = { id: newId(), service: clip(r.service, 200), url: clip(r.url), username: clip(r.username, 300), site: clip(r.site, 60), note: clip(r.note, 2000), updated: now };
-          if (String(r.secret || "") !== "") it.enc = lock(key, clip(r.secret, 2000));
-          return it;
-        });
-      doc.items = [...doc.items, ...added];
+    // One cell changed. In a locked column the new text is locked before it is saved.
+    if (job === "cell") {
+      const { t, r } = where(doc, body);
+      const ci = Number(body.col);
+      if (!t || !r || !(ci >= 0 && ci < t.headers.length)) return res.status(404).json({ error: "Cell not found" });
+      const v = clip(body.value);
+      if (t.locked.includes(ci)) { r.enc = r.enc || {}; if (v === "") delete r.enc[ci]; else r.enc[ci] = lock(key, v); }
+      else r.cells[ci] = v;
       await writeDoc(token, doc);
-      return res.status(200).json({ added: added.length, items: doc.items.map(plain) });
+      return res.status(200).json({ ok: true });
+    }
+
+    // A new empty row at the foot of a table.
+    if (job === "addrow") {
+      const t = doc.tables.find((x) => x.id === body.table);
+      if (!t) return res.status(404).json({ error: "Table not found" });
+      const r = { id: newId(), cells: t.headers.map(() => ""), enc: {} };
+      t.rows.push(r);
+      await writeDoc(token, doc);
+      return res.status(200).json({ row: { id: r.id, cells: r.cells, has: [] } });
     }
 
     // Shows one password: needs the vault code, counts wrong tries, and logs every reveal.
@@ -138,10 +167,11 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: nt.until ? "Wrong vault code. Locked for 15 minutes" : `Wrong vault code (${MAX_TRIES - n} tries left)`, lockedUntil: nt.until || 0 });
       }
       if (t.n) await saveTries(doc, { n: 0, until: 0 });
-      const it = doc.items.find((x) => x.id === body.id);
-      if (!it?.enc) return res.status(404).json({ error: "No password saved for this login" });
-      const secret = unlock(key, it.enc);
-      doc.log = [{ at: new Date().toISOString(), what: "Shown", service: it.service || it.username || "" }, ...doc.log].slice(0, 500);
+      const { t: tb, r: row } = where(doc, body);
+      const ci = Number(body.col);
+      if (!row?.enc?.[ci]) return res.status(404).json({ error: "Nothing locked in this cell" });
+      const secret = unlock(key, row.enc[ci]);
+      doc.log = [{ at: new Date().toISOString(), what: "Shown", service: `${tb.name}: ${row.cells.find((x) => x) || "row"} / ${tb.headers[ci] || "column"}` }, ...doc.log].slice(0, 500);
       await writeDoc(token, doc);
       return res.status(200).json({ secret });
     }
