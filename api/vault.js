@@ -80,7 +80,7 @@ async function saveTries(doc, t) {
 // What the page may see: everything except the locked text itself.
 const view = (t) => ({
   id: t.id, name: t.name, headers: t.headers, locked: t.locked,
-  rows: t.rows.filter((r) => !r.hidden).map((r) => ({ id: r.id, cells: r.cells, ...(r.section ? { section: r.section } : {}), has: Object.keys(r.enc || {}).filter((k) => r.enc[k]).map(Number) })),
+  rows: t.rows.filter((r) => !r.hidden).map((r) => ({ id: r.id, cells: r.cells, ...(typeof r.section === "string" ? { section: r.section } : {}), has: Object.keys(r.enc || {}).filter((k) => r.enc[k]).map(Number) })),
 });
 const clip = (v, n = 4000) => String(v ?? "").slice(0, n);
 const newId = () => "v" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
@@ -227,6 +227,27 @@ export default async function handler(req, res) {
       return res.status(200).json({ row: { id: r.id, cells: r.cells, has: [] } });
     }
 
+    // A new section straight under a row: its bar (name typed on the page) and one blank row ready.
+    if (job === "addsection") {
+      const t = doc.tables.find((x) => x.id === body.table);
+      if (!t) return res.status(404).json({ error: "Table not found" });
+      const sec = { id: newId(), section: "", cells: t.headers.map(() => ""), enc: {} };
+      const blank = { id: newId(), cells: t.headers.map(() => ""), enc: {} };
+      const at = body.after ? t.rows.findIndex((x) => x.id === body.after) : -1;
+      if (at >= 0) t.rows.splice(at + 1, 0, sec, blank); else t.rows.push(sec, blank);
+      await writeDoc(token, doc);
+      return res.status(200).json({ rows: [{ id: sec.id, cells: sec.cells, section: "", has: [] }, { id: blank.id, cells: blank.cells, has: [] }] });
+    }
+
+    // A section's name, typed on its bar.
+    if (job === "rename") {
+      const { r } = where(doc, body);
+      if (!r || typeof r.section !== "string") return res.status(404).json({ error: "Section not found" });
+      r.section = clip(body.name, 100);
+      await writeDoc(token, doc);
+      return res.status(200).json({ ok: true });
+    }
+
     // The bin: only the one row clicked is taken off the page. It stays saved, hidden.
     if (job === "hiderow") {
       const { r } = where(doc, body);
@@ -255,7 +276,7 @@ export default async function handler(req, res) {
       const tables = doc.tables.map((tb) => ({
         name: tb.name,
         headers: tb.headers,
-        rows: tb.rows.filter((r) => !r.hidden).map((r) => (r.section ? { section: r.section } : { cells: tb.headers.map((_, ci) => (r.enc?.[ci] ? unlock(key, r.enc[ci]) : r.cells[ci] || "")) })),
+        rows: tb.rows.filter((r) => !r.hidden).map((r) => (typeof r.section === "string" ? { section: r.section } : { cells: tb.headers.map((_, ci) => (r.enc?.[ci] ? unlock(key, r.enc[ci]) : r.cells[ci] || "")) })),
       }));
       doc.log = [{ at: new Date().toISOString(), what: "Downloaded the whole vault" }, ...doc.log].slice(0, 500);
       await writeDoc(token, doc);

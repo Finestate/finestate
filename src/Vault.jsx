@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Eye, Copy, Search, Upload, X, Lock, Plus, Trash2, Pencil, Download } from "lucide-react";
+import { Eye, Copy, Search, Upload, X, Lock, Plus, Trash2, Pencil, Download, ListPlus } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { readXlsx } from "./vault/xlsx.js";
 import { writeXlsx } from "./vault/xlsxWrite.js";
@@ -142,6 +142,28 @@ export default function Vault() {
       }));
     } catch (e) { setErr(e.message); }
   };
+  // A new section under a row: its bar, the headings and one blank row. The name is typed on the bar.
+  const addSection = async (after) => {
+    try {
+      const j = await call("addsection", { table: table.id, after });
+      setTables((ts) => ts.map((t) => {
+        if (t.id !== table.id) return t;
+        const rows = t.rows.slice();
+        const at = rows.findIndex((x) => x.id === after);
+        rows.splice(at >= 0 ? at + 1 : rows.length, 0, ...j.rows);
+        return { ...t, rows };
+      }));
+    } catch (e) { setErr(e.message); }
+  };
+  const renameSection = async (row, name) => {
+    patchRow(row.id, (r) => ({ ...r, section: name }));
+    try { await call("rename", { table: table.id, row: row.id, name }); } catch (e) { setErr(e.message); }
+  };
+  const binSection = async (row) => {
+    if (!window.confirm(`Remove the section heading "${row.section || "untitled"}"? Its rows stay and join the section above.`)) return;
+    setTables((ts) => ts.map((t) => (t.id === table.id ? { ...t, rows: t.rows.filter((x) => x.id !== row.id) } : t)));
+    try { await call("hiderow", { table: table.id, row: row.id }); } catch (e) { setErr(e.message); }
+  };
   const binRow = async (row) => {
     const name = row.cells.find((c) => String(c).trim()) || "this row";
     if (!window.confirm(`Remove "${name}"? Only this one row is removed.`)) return;
@@ -164,7 +186,7 @@ export default function Vault() {
       const sheets = j.tables.map((t) => {
         const out = [{ cells: t.headers, bold: true }];
         t.rows.forEach((r) => {
-          if (r.section) { out.push({ cells: [] }, { cells: [r.section.toUpperCase()], bold: true }, { cells: t.headers, bold: true }); }
+          if (r.section !== undefined) { out.push({ cells: [] }, { cells: [String(r.section).toUpperCase()], bold: true }, { cells: t.headers, bold: true }); }
           else out.push({ cells: r.cells });
         });
         return { name: t.name, rows: out };
@@ -257,14 +279,26 @@ export default function Vault() {
   const rows = table ? table.rows.filter((r) => !s || r.cells.join(" ").toLowerCase().includes(s)) : [];
   // Every column the same width.
   // Every column the same width, then the narrow editing column at the far right.
-  const cols = table ? `repeat(${Math.max(1, table.headers.length)}, minmax(0, 1fr)) 40px` : "1fr";
+  const cols = table ? `repeat(${Math.max(1, table.headers.length)}, minmax(0, 1fr)) 58px` : "1fr";
 
   // A section: its bar one level down from Logins, then the full column headings, the
   // editing column showing its plus and bin too so every row lines up.
-  const sectionHead = (name) => (
+  const sectionHead = (name, row) => (
     <>
       <div className="flex h-[21px] items-center border-b border-black px-2" style={{ backgroundColor: HEADER_BG }}>
-        <span className={head}>{name}</span>
+        {row ? (
+          // An added section: its name is typed straight onto the bar.
+          <input
+            defaultValue={name}
+            autoFocus={!name}
+            placeholder="Section name"
+            onBlur={(e) => e.target.value !== name && renameSection(row, e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className={`w-full bg-transparent outline-none placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-neutral-500 ${head}`}
+          />
+        ) : (
+          <span className={head}>{name}</span>
+        )}
       </div>
       <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: COLHEAD_BG }}>
         {table.headers.map((h, i) => (
@@ -273,10 +307,21 @@ export default function Vault() {
             {table.locked.includes(i) && <Lock size={10} className="mt-[2px] shrink-0" />}
           </span>
         ))}
-        <span className="flex items-start justify-center gap-1.5 border-l border-black pt-[5px] text-neutral-900">
-          <Plus size={11} strokeWidth={3} />
-          <Trash2 size={11} />
-        </span>
+        {/* On an added section these work: a row under the headings, a section under it, or the bin,
+            which takes off just this bar and its headings; the rows below join the section above. */}
+        {row ? (
+          <span className="flex items-start justify-center gap-1.5 border-l border-black pt-[5px]">
+            <button onClick={() => addRow(row.id)} title="Add a row under these headings" className="text-[#0f766e] hover:text-[#0c5e57]"><Plus size={11} strokeWidth={3} /></button>
+            <button onClick={() => addSection(row.id)} title="Add a new section here" className="text-neutral-900 hover:text-[#9c7c33]"><ListPlus size={11} /></button>
+            <button onClick={() => binSection(row)} title="Remove this section heading (its rows stay)" className="text-neutral-900 hover:text-[#C1440E]"><Trash2 size={11} /></button>
+          </span>
+        ) : (
+          <span className="flex items-start justify-center gap-1.5 border-l border-black pt-[5px] text-neutral-900">
+            <Plus size={11} strokeWidth={3} />
+            <ListPlus size={11} />
+            <Trash2 size={11} />
+          </span>
+        )}
       </div>
     </>
   );
@@ -408,7 +453,7 @@ export default function Vault() {
         {table && (
           <>
             {sectionHead("Emails")}
-            {rows.map((r) => r.section ? <div key={r.id}>{sectionHead(r.section)}</div> : (
+            {rows.map((r) => r.section !== undefined ? <div key={r.id}>{sectionHead(r.section, r)}</div> : (
               <div key={r.id} className="grid border-b border-black last:border-b-0" style={{ gridTemplateColumns: cols }}>
                 {table.headers.map((_, ci) => {
                   const k = `${r.id}:${ci}`;
@@ -443,6 +488,7 @@ export default function Vault() {
                 {/* Editing column: a plus adds a row straight under this one, the bin removes this row. */}
                 <span className="flex items-start justify-center gap-1.5 border-l border-black pt-[5px]">
                   <button onClick={() => addRow(r.id)} title="Add a row under this one" className="text-[#0f766e] hover:text-[#0c5e57]"><Plus size={11} strokeWidth={3} /></button>
+                  <button onClick={() => addSection(r.id)} title="Add a new section under this row" className="text-neutral-900 hover:text-[#9c7c33]"><ListPlus size={11} /></button>
                   <button onClick={() => binRow(r)} title="Remove this row" className="text-neutral-900 hover:text-[#C1440E]"><Trash2 size={11} /></button>
                 </span>
               </div>
