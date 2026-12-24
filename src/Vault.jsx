@@ -71,7 +71,7 @@ const PASS_KEY = "finestate.vault.unlock";
 const unlockPass = () => { try { return sessionStorage.getItem(PASS_KEY) || ""; } catch { return ""; } };
 const keepPass = (p) => { try { if (p) sessionStorage.setItem(PASS_KEY, p); else sessionStorage.removeItem(PASS_KEY); } catch {} };
 
-export default function Vault() {
+export default function Vault({ backupRun } = {}) {
   const [tables, setTables] = useState(cache ? cache.tables : null);
   const [open, setOpenRaw] = useState(() => { try { return localStorage.getItem(OPEN_KEY) || ""; } catch { return ""; } });
   const setOpen = (id) => { setOpenRaw(id); try { localStorage.setItem(OPEN_KEY, id); } catch {} };
@@ -233,6 +233,7 @@ export default function Vault() {
       a.download = `Logins ${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      if (backupRun) backupRun();
     } catch (e) {
       keepPass("");
       if (e.lockedUntil) { setLockedUntil(e.lockedUntil); setGate(null); setErr(e.message); }
@@ -435,11 +436,19 @@ export default function Vault() {
         />
         <div className="mt-4 flex justify-center gap-6 text-[12px] font-medium uppercase tracking-wide text-[#C1440E]">
           <button disabled={!codeIn} onClick={() => gate.run(codeIn)} className="hover:opacity-70 disabled:opacity-40">Submit</button>
-          <button onClick={() => setGate(null)} className="hover:opacity-70">Cancel</button>
+          <button onClick={() => { setGate(null); if (backupRun) backupRun(); }} className="hover:opacity-70">Cancel</button>
         </div>
       </div>
     </div>
   );
+
+  // Backup all: only the vault code popup shows (if needed), then the Excel file is saved.
+  useEffect(() => {
+    if (!backupRun || !tables) return;
+    const t = setTimeout(() => download(), 300);
+    return () => clearTimeout(t);
+  }, [backupRun, !!tables]);
+  if (backupRun) return <>{gatePopup}</>;
 
   return (
     <div className="space-y-3">

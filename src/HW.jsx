@@ -39,7 +39,7 @@ const newId = () => "h" + Date.now().toString(36) + "-" + (_idc++);
 
 const head = "text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900";
 
-export default function HW() {
+export default function HW({ backupRun } = {}) {
   const [err, setErr] = useState("");
   // The new table: its entries, each a title that opens onto notes. Kept in Supabase.
   const [noteConfirm, setNoteConfirm] = useState(null); // entry waiting on Delete or Cancel
@@ -838,6 +838,13 @@ export default function HW() {
     lines("insurance", "Insurance");
     downloadText("HW", out);
   };
+
+  // Backup all (the download icon at the top): once this page's data is in, save its backup.
+  useEffect(() => {
+    if (!backupRun || !(notesLoaded)) return;
+    const t = setTimeout(() => { try { downloadBackup(); } finally { backupRun(); } }, 800);
+    return () => clearTimeout(t);
+  }, [backupRun, notesLoaded]);
 
   if (!notesLoaded) return <div className="w-full" />;
 

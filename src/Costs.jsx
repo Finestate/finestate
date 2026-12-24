@@ -272,7 +272,7 @@ const Figure = ({ label, value, onChange, calc, strong }) => (
 );
 
 
-export default function Costs({ seed }) {
+export default function Costs({ seed, backupRun } = {}) {
   const [doc, setDoc] = useState(EMPTY);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState("");
@@ -314,6 +314,13 @@ export default function Costs({ seed }) {
     out.push(...dumpLines(doc, ["id", "ui", "seeded"]));
     downloadText("Cash flow", out);
   };
+
+  // Backup all (the download icon at the top): once this page's data is in, save its backup.
+  useEffect(() => {
+    if (!backupRun || !(loaded)) return;
+    const t = setTimeout(() => { try { downloadBackup(); } finally { backupRun(); } }, 800);
+    return () => clearTimeout(t);
+  }, [backupRun, loaded]);
 
   // On open: the saved connection, then, if the bank has just sent you back, the
   // approval is finished here, and stale balances are read again.

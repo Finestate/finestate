@@ -14,6 +14,7 @@ import {
   Users,
   ChevronDown,
   Bookmark,
+  Download,
 } from "lucide-react";
 import Investing from "./Investing.jsx";
 import Funnel from "./Funnel.jsx";
@@ -130,6 +131,39 @@ function Sidebar({ route, onGo, allowed }) {
   );
 }
 
+// One click saves all six page backups to Downloads: Bookmarks, Cash flow, Daily, HW,
+// Legal and Logins (Logins asks the vault code if this tab has not been unlocked yet).
+// Each page is opened unseen just long enough to read its data and save its file.
+const BACKUP_PAGES = [Bookmarks, Costs, Planning, HW, LegalDocuments];
+function BackupAll() {
+  const [run, setRun] = useState(0);
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (!run) return;
+    const t = setTimeout(() => setRun(0), 120000); // never left hanging
+    return () => clearTimeout(t);
+  }, [run]);
+  useEffect(() => { if (run && left <= 0) setRun(0); }, [left, run]);
+  const [dones] = useState(() => new Map());
+  const doneFor = (i) => { if (!dones.has(i)) { let once = false; dones.set(i, () => { if (!once) { once = true; setLeft((n) => n - 1); } }); } return dones.get(i); };
+  const start = () => { if (run) return; dones.clear(); setLeft(BACKUP_PAGES.length + 1); setRun(Date.now()); };
+  return (
+    <>
+      <button onClick={start} title="Download all backups" aria-label="Download all backups" className={`cursor-pointer ${run ? "text-[#9c7c33]" : "text-neutral-900 hover:text-[#9c7c33]"}`}>
+        <Download size={13} strokeWidth={2.5} />
+      </button>
+      {run > 0 && (
+        <>
+          <div className="hidden" key={run}>
+            {BACKUP_PAGES.map((P, i) => <P key={i} backupRun={doneFor(i)} />)}
+          </div>
+          <Vault key={`v${run}`} backupRun={doneFor("v")} />
+        </>
+      )}
+    </>
+  );
+}
+
 // Top-right: who is signed in, plus the admin's "view as" preview picker.
 function TopBar({ email, isRealAdmin, users, viewAs, onViewAs, onSignOut, onGo }) {
   const viewing = viewAs ? users.find((u) => u.id === viewAs) : null;
@@ -143,6 +177,7 @@ function TopBar({ email, isRealAdmin, users, viewAs, onViewAs, onSignOut, onGo }
       <button onClick={() => onGo("admin/planning")} title="Planning" aria-label="Planning" className="cursor-pointer">
         <img src={infinityImg} alt="FI" className="h-5 w-auto" />
       </button>
+      {isRealAdmin && <BackupAll />}
       {/* The timer, up here beside the mark so it shows on every page. */}
       <MiniTimer />
       <div className="flex-1" />

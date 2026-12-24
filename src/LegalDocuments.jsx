@@ -180,7 +180,7 @@ const cell =
 const head =
   "text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900";
 
-export default function LegalDocuments() {
+export default function LegalDocuments({ backupRun } = {}) {
   const [items, setItems] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState("");
@@ -249,6 +249,13 @@ export default function LegalDocuments() {
     });
     downloadText("Legal documents", out);
   };
+
+  // Backup all (the download icon at the top): once this page's data is in, save its backup.
+  useEffect(() => {
+    if (!backupRun || !(loaded)) return;
+    const t = setTimeout(() => { try { downloadBackup(); } finally { backupRun(); } }, 800);
+    return () => clearTimeout(t);
+  }, [backupRun, loaded]);
   // A new row goes in at `at`: the end of the section whose Add row was pressed.
   const addRow = (at) =>
     save([...items.slice(0, at), { id: newId(), kind: "row", item: "", number: "", issued: "", expiry: "", scan: "" }, ...items.slice(at)]);

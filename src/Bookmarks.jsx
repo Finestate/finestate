@@ -54,7 +54,7 @@ const hostOf = (href) => {
   try { return new URL(href).hostname; } catch { return ""; }
 };
 
-export default function Bookmarks() {
+export default function Bookmarks({ backupRun } = {}) {
   const [data, setData] = useState(null); // { sections: [...] }
   const [err, setErr] = useState("");
   const fileRef = useRef(null);
@@ -184,6 +184,13 @@ export default function Bookmarks() {
     });
     downloadText("Bookmarks", out);
   };
+
+  // Backup all (the download icon at the top): once this page's data is in, save its backup.
+  useEffect(() => {
+    if (!backupRun || !(!!data)) return;
+    const t = setTimeout(() => { try { downloadBackup(); } finally { backupRun(); } }, 800);
+    return () => clearTimeout(t);
+  }, [backupRun, !!data]);
 
   if (!data) return null;
   const empty = !data.sections.length;

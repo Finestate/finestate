@@ -785,7 +785,7 @@ const removeOnly = (list, id) => {
   return [...list.slice(0, at), ...list.slice(at + 1, end).map((r) => stepLevel(r, -1)), ...list.slice(end)];
 };
 
-export default function Planning() {
+export default function Planning({ backupRun } = {}) {
   const [title, setTitle] = useState(() => { try { return localStorage.getItem(TITLE_KEY) || "Planning"; } catch { return "Planning"; } });
   const [rows, setRows] = useState(() => {
     try {
@@ -1695,6 +1695,13 @@ export default function Planning() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+
+  // Backup all (the download icon at the top): once this page's data is in, save its backup.
+  useEffect(() => {
+    if (!backupRun || !(planReady && colsReady)) return;
+    const t = setTimeout(() => { try { downloadBackup(); } finally { backupRun(); } }, 800);
+    return () => clearTimeout(t);
+  }, [backupRun, planReady && colsReady]);
 
   // Lines right under the Today bar: each one a full-width line to type anything into,
   // with its own dropdown of notes underneath. Added with the + on a line, binned,
