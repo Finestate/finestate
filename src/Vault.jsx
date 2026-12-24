@@ -246,9 +246,9 @@ export default function Vault() {
           "Logins",
           // Search, built into the bar at the far right. (Import is set aside now the sheet is in.)
           <span className="flex items-center">
-            <span className="flex h-[15px] items-center gap-1 border border-black bg-[#FFE4B3] px-1">
+            <span className="-mr-1 flex h-[15px] items-center gap-1 border border-black bg-[#FFE4B3] px-1">
               <Search size={11} className="shrink-0 text-neutral-900" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} className="h-[13px] w-40 bg-transparent text-[11px] leading-none text-neutral-900 outline-none" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} className="h-[13px] w-28 bg-transparent text-[11px] leading-none text-neutral-900 outline-none" />
             </span>
             <label className="hidden cursor-pointer items-center gap-1 text-[11px] font-bold text-neutral-900 hover:text-[#9c7c33]">
               <Upload size={11} /> Import
