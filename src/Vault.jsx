@@ -119,6 +119,10 @@ export default function Vault() {
     try {
       await call("cell", { table: table.id, row: rowId, col, value });
       patchRow(rowId, (r) => ({ ...r, has: [...new Set([...r.has, col])] }));
+      // Show the new password in its field straight away, then back to dots like the eye.
+      const k = `${rowId}:${col}`;
+      setShown((s) => ({ ...s, [k]: value }));
+      setTimeout(() => setShown((s) => { const n = { ...s }; if (n[k] === value) delete n[k]; return n; }), SHOW_MS);
     } catch (e) { setErr(e.message); }
   };
   const saveLocked = async (row, ci) => {
