@@ -1831,7 +1831,7 @@ export default function Planning() {
           {TODAY_NOTES.map(([k, label]) => (
             <div key={k} className="flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5">
               <p className="mb-1 pl-[2px] text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900">{label}</p>
-              <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
+              <div className="mb-1 flex items-center gap-1">
                 <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(`tn-${k}`, "bold")} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
                   <span className="flex h-3 w-3 -translate-y-px items-center justify-center text-[17px] font-black leading-none">B</span>
                 </button>
@@ -2621,7 +2621,7 @@ export default function Planning() {
                 {false && !MEETING_BOARDS.includes(b) && (
                   <div className={`${isRed(`note-${b}`) ? "ink-red " : ""}order-4 flex min-w-0 flex-col self-stretch border-[3px] border-[#C1440E] p-1.5`}>
                     {/* The tools sit in their own strip across the top of the field. */}
-                    <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
+                    <div className="mb-1 flex items-center gap-1">
                       {/* The same ribbon as the table rows, acting on these notes. */}
                       <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(b, "bold")} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
                         <span className="flex h-3 w-3 -translate-y-px items-center justify-center text-[17px] font-black leading-none">B</span>
@@ -2768,7 +2768,7 @@ export default function Planning() {
             const ink = `note-${k}`;
             return (
               <div key={k} className={`${isRed(ink) ? "ink-red " : ""}flex min-w-0 flex-1 flex-col border-[3px] border-[#C1440E] p-1.5`}>
-                <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
+                <div className="mb-1 flex items-center gap-1">
                   <span className="mr-1 text-[11px] font-bold uppercase leading-none tracking-[0.06em] text-neutral-900">{label}</span>
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(lastBox.current, "bold")} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
                     <span className="flex h-3 w-3 -translate-y-px items-center justify-center text-[17px] font-black leading-none">B</span>
