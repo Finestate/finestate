@@ -242,7 +242,7 @@ export default function Vault() {
           "Logins",
           // Search, built into the bar at the far right. (Import is set aside now the sheet is in.)
           <span className="flex items-center">
-            <span className="flex h-[15px] items-center gap-1 border border-black bg-white px-1">
+            <span className="flex h-[15px] items-center gap-1 border border-black bg-[#FFE4B3] px-1">
               <Search size={11} className="shrink-0 text-neutral-900" />
               <input value={q} onChange={(e) => setQ(e.target.value)} className="h-[13px] w-40 bg-transparent text-[11px] leading-none text-neutral-900 outline-none" />
             </span>
