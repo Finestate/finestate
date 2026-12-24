@@ -79,7 +79,7 @@ async function saveTries(doc, t) {
 // every cell as written. Cells in a locked column are kept only as locked text.
 // What the page may see: everything except the locked text itself.
 const view = (t) => ({
-  id: t.id, name: t.name, headers: t.headers, locked: t.locked,
+  id: t.id, name: t.name, first: typeof t.first === "string" ? t.first : "Emails", headers: t.headers, locked: t.locked,
   rows: t.rows.filter((r) => !r.hidden).map((r) => ({ id: r.id, cells: r.cells, ...(typeof r.section === "string" ? { section: r.section } : {}), has: Object.keys(r.enc || {}).filter((k) => r.enc[k]).map(Number) })),
 });
 const clip = (v, n = 4000) => String(v ?? "").slice(0, n);
@@ -237,6 +237,15 @@ export default async function handler(req, res) {
       if (at >= 0) t.rows.splice(at + 1, 0, sec, blank); else t.rows.push(sec, blank);
       await writeDoc(token, doc);
       return res.status(200).json({ rows: [{ id: sec.id, cells: sec.cells, section: "", has: [] }, { id: blank.id, cells: blank.cells, has: [] }] });
+    }
+
+    // The first section's name (Emails), typed on its bar.
+    if (job === "retitle") {
+      const t = doc.tables.find((x) => x.id === body.table);
+      if (!t) return res.status(404).json({ error: "Table not found" });
+      t.first = clip(body.name, 100);
+      await writeDoc(token, doc);
+      return res.status(200).json({ ok: true });
     }
 
     // A section's name, typed on its bar.

@@ -155,6 +155,10 @@ export default function Vault() {
       }));
     } catch (e) { setErr(e.message); }
   };
+  const retitle = async (name) => {
+    setTables((ts) => ts.map((t) => (t.id === table.id ? { ...t, first: name } : t)));
+    try { await call("retitle", { table: table.id, name }); } catch (e) { setErr(e.message); }
+  };
   const renameSection = async (row, name) => {
     patchRow(row.id, (r) => ({ ...r, section: name }));
     try { await call("rename", { table: table.id, row: row.id, name }); } catch (e) { setErr(e.message); }
@@ -286,18 +290,16 @@ export default function Vault() {
   const sectionHead = (name, row) => (
     <>
       <div className="flex h-[21px] items-center border-b border-black px-2" style={{ backgroundColor: HEADER_BG }}>
-        {row ? (
-          // An added section: its name is typed straight onto the bar.
+        {(
+          // Every section's name can be changed with a click on its bar.
           <input
             defaultValue={name}
-            autoFocus={!name}
+            autoFocus={!!row && !name}
             placeholder="Section name"
-            onBlur={(e) => e.target.value !== name && renameSection(row, e.target.value)}
+            onBlur={(e) => e.target.value !== name && (row ? renameSection(row, e.target.value) : retitle(e.target.value))}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             className={`w-full bg-transparent outline-none placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-neutral-500 ${head}`}
           />
-        ) : (
-          <span className={head}>{name}</span>
         )}
       </div>
       <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: COLHEAD_BG }}>
@@ -452,7 +454,7 @@ export default function Vault() {
         {tables && !tables.length && <p className="px-2 py-1 text-[11px] text-neutral-600">Nothing here yet. Press Import and pick the spreadsheet.</p>}
         {table && (
           <>
-            {sectionHead("Emails")}
+            {sectionHead(table.first ?? "Emails")}
             {rows.map((r) => r.section !== undefined ? <div key={r.id}>{sectionHead(r.section, r)}</div> : (
               <div key={r.id} className="grid border-b border-black last:border-b-0" style={{ gridTemplateColumns: cols }}>
                 {table.headers.map((_, ci) => {
