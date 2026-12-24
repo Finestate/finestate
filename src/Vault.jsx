@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Eye, Copy, Search, Upload, X, Lock, Plus, Trash2 } from "lucide-react";
+import { Eye, Copy, Search, Upload, X, Lock, Plus, Trash2, Pencil } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { readXlsx } from "./vault/xlsx.js";
 
@@ -341,7 +341,10 @@ export default function Vault() {
                               <button onClick={() => reveal(r.id, ci, true)} title="Copy (clears after 30 seconds)" className="mt-[2px] text-neutral-900 hover:text-[#9c7c33]"><Copy size={11} /></button>
                             </>
                           )}
-                          <button onClick={() => { setEditing(k); setEditIn(""); }} title={r.has.includes(ci) ? "Change" : "Add"} className="text-[10px] leading-[15px] text-neutral-600 underline underline-offset-2 hover:text-neutral-900">{r.has.includes(ci) ? "Change" : "Add"}</button>
+                          {/* A pencil changes a saved password; a row with none shows a plus to add one. */}
+                          <button onClick={() => { setEditing(k); setEditIn(""); }} title={r.has.includes(ci) ? "Change the password" : "Add a password"} className={`mt-[2px] ${r.has.includes(ci) ? "text-neutral-900 hover:text-[#9c7c33]" : "text-[#0f766e] hover:text-[#0c5e57]"}`}>
+                            {r.has.includes(ci) ? <Pencil size={11} /> : <Plus size={11} strokeWidth={3} />}
+                          </button>
                         </>
                       )}
                     </span>
