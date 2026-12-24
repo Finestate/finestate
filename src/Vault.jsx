@@ -8,7 +8,8 @@ import { readXlsx } from "./vault/xlsx.js";
 // passwords) are kept only on the server, locked with a key that lives on Vercel; one is
 // shown only when asked, with the vault code, for 30 seconds.
 const BAR_BG = "#F2C46D";
-const HEADER_BG = "#FFE4B3";
+const HEADER_BG = "#FFE4B3"; // the next level down: section bars such as Emails
+const COLHEAD_BG = "#FFF1D9"; // a step lighter again: the column headings
 const head = "text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900";
 const SHOW_MS = 30000;
 const CODE_MS = 5 * 60000; // the vault code is remembered in this tab for five minutes, never saved
@@ -270,7 +271,11 @@ export default function Vault() {
         {tables && !tables.length && <p className="px-2 py-1 text-[11px] text-neutral-600">Nothing here yet. Press Import and pick the spreadsheet.</p>}
         {table && (
           <>
-            <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: HEADER_BG }}>
+            {/* The section bar, one level down from Logins. */}
+            <div className="flex h-[21px] items-center border-b border-black px-2" style={{ backgroundColor: HEADER_BG }}>
+              <span className={head}>Emails</span>
+            </div>
+            <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: COLHEAD_BG }}>
               {table.headers.map((h, i) => (
                 <span key={i} className={`flex min-w-0 items-start gap-1 px-1.5 py-[3px] ${head} ${i ? "border-l border-black" : ""}`}>
                   <span className="min-w-0 break-words">{h}</span>
