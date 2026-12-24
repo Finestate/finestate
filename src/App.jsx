@@ -23,7 +23,7 @@ import SiteRunningCosts from "./SiteRunningCosts.jsx";
 import TaxPlanning from "./TaxPlanning.jsx";
 import Integrations from "./Integrations.jsx";
 import Logins from "./Logins.jsx";
-import Vault from "./Vault.jsx";
+import Vault, { preloadVault } from "./Vault.jsx";
 import LegalDocuments from "./LegalDocuments.jsx";
 import Costs from "./Costs.jsx";
 import Bookmarks from "./Bookmarks.jsx";
@@ -305,6 +305,8 @@ export default function App() {
   const viewed = realIsAdmin && viewAs ? allUsers.find((u) => u.id === viewAs) : null;
   const eff = viewed || profile;
   const isAdmin = eff.role === "admin";
+  // The Logins vault loads in the background as soon as an admin is signed in.
+  if (realIsAdmin) preloadVault().catch(() => {});
   const allowed = isAdmin ? ALL_PAGE_IDS : eff.access || [];
   const canSee = (id) => id === "home" || allowed.includes(id);
 

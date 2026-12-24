@@ -50,8 +50,17 @@ function Cell({ value, onSave }) {
   );
 }
 
+// Loaded once in the background as soon as an admin signs in, so the page opens filled.
+// Held only in this tab's memory (no passwords in it: those stay locked on the server).
+let cache = null;
+let pending = null;
+export function preloadVault() {
+  if (!pending) pending = call("list").then((j) => { cache = j; return j; });
+  return pending;
+}
+
 export default function Vault() {
-  const [tables, setTables] = useState(null);
+  const [tables, setTables] = useState(cache ? cache.tables : null);
   const [open, setOpenRaw] = useState(() => { try { return localStorage.getItem(OPEN_KEY) || ""; } catch { return ""; } });
   const setOpen = (id) => { setOpenRaw(id); try { localStorage.setItem(OPEN_KEY, id); } catch {} };
   const [hasCode, setHasCode] = useState(true);
@@ -69,10 +78,12 @@ export default function Vault() {
   const [editing, setEditing] = useState(null); // "row:col" of a locked cell being changed
   const [editIn, setEditIn] = useState("");
 
+  const apply = (j) => { cache = j; setTables(j.tables); setHasCode(j.hasCode); setLockedUntil(j.lockedUntil || 0); setErr(""); setSetup(false); };
   const load = () =>
-    call("list")
-      .then((j) => { setTables(j.tables); setHasCode(j.hasCode); setLockedUntil(j.lockedUntil || 0); setErr(""); setSetup(false); })
-      .catch((e) => { setErr(e.message); setSetup(!!e.setup); setTables([]); });
+    (cache ? Promise.resolve(cache).then(apply) : Promise.resolve())
+      .then(() => { pending = null; return preloadVault(); })
+      .then(apply)
+      .catch((e) => { setErr(e.message); setSetup(!!e.setup); setTables((t) => t || []); });
   useEffect(() => { load(); }, []);
 
   const table = (tables || []).find((t) => t.id === open) || (tables || [])[0];
@@ -235,12 +246,13 @@ export default function Vault() {
       <div className="border border-black">
         {bar(
           "Logins",
-          <span className="flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              <Search size={11} className="text-neutral-900" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="h-[15px] w-32 bg-transparent text-[11px] text-neutral-900 outline-none placeholder:text-neutral-600" />
+          // Search, built into the bar at the far right. (Import is set aside now the sheet is in.)
+          <span className="flex items-center">
+            <span className="flex h-[15px] items-center gap-1 border border-black bg-white px-1">
+              <Search size={11} className="shrink-0 text-neutral-900" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} className="h-[13px] w-40 bg-transparent text-[11px] leading-none text-neutral-900 outline-none" />
             </span>
-            <label className="flex cursor-pointer items-center gap-1 text-[11px] font-bold text-neutral-900 hover:text-[#9c7c33]">
+            <label className="hidden cursor-pointer items-center gap-1 text-[11px] font-bold text-neutral-900 hover:text-[#9c7c33]">
               <Upload size={11} /> Import
               <input type="file" accept=".xlsx" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
