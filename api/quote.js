@@ -5,6 +5,8 @@ import { requireAdmin } from "./_bank.js";
 export const config = { maxDuration: 20 };
 
 export default async function handler(req, res) {
+  // /api/fx comes here too (see vercel.json), so the site stays within twelve server functions.
+  if (req.query.fx) return fx(req, res);
   try {
     if (!(await requireAdmin(req, res))) return;
     const symbols = String(req.query.symbols || "")
@@ -33,5 +35,21 @@ export default async function handler(req, res) {
     res.status(200).json({ quotes });
   } catch (e) {
     res.status(502).json({ error: e.message || "Could not read share prices" });
+  }
+}
+
+// Today's exchange rates against the euro, for turning income paid in other
+// currencies into EUR. The source updates once a day; an hour at the edge keeps the
+// page from asking it on every visit.
+async function fx(req, res) {
+  try {
+    const r = await fetch("https://open.er-api.com/v6/latest/EUR");
+    const j = await r.json();
+    if (!r.ok || j.result !== "success" || !j.rates) throw new Error("No rates");
+    res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=3600");
+    // rates.AED is how many dirhams one euro buys.
+    res.status(200).json({ updated: j.time_last_update_utc, rates: j.rates });
+  } catch {
+    res.status(502).json({ error: "Could not fetch exchange rates" });
   }
 }

@@ -2,6 +2,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/fx",
+      "destination": "/api/quote?fx=1"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

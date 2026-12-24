@@ -23,6 +23,7 @@ import SiteRunningCosts from "./SiteRunningCosts.jsx";
 import TaxPlanning from "./TaxPlanning.jsx";
 import Integrations from "./Integrations.jsx";
 import Logins from "./Logins.jsx";
+import Vault from "./Vault.jsx";
 import LegalDocuments from "./LegalDocuments.jsx";
 import Costs from "./Costs.jsx";
 import Bookmarks from "./Bookmarks.jsx";
@@ -340,6 +341,8 @@ export default function App() {
             {route === "admin/site-running-costs" && <SiteRunningCosts />}
             {route === "tax-planning" && <TaxPlanning />}
             {route === "admin/users" && isAdmin && <Logins myId={profile.id} />}
+            {/* Logins: the password vault, admins only. */}
+            {route === "admin/logins" && isAdmin && <Vault />}
             {route === "admin/integrations" && <Integrations />}
             {/* Calculations only; the Knowledge table under it is taken off. The old Knowledge link lands here too. */}
             {(route === "investing/calculations" || route === "assets/investing") && (
