@@ -2215,7 +2215,7 @@ export default function Planning() {
               // On trial for Finestate: its core points column is set aside, so meetings (left)
               // and the long list (right) share the top row in two equal halves.
               // Master: Reminders and To do take only the height they need; any spare height falls below HF list.
-              <div className={`grid ${b === "master" ? "grid-cols-4 grid-rows-[auto_auto_1fr]" : "grid-cols-2"} items-start gap-1.5 border-t border-[#C1440E] px-2 py-1.5`}>
+              <div className={`grid ${b === "master" ? "grid-cols-5 grid-rows-[auto_auto_1fr]" : "grid-cols-2"} items-start gap-1.5 border-t border-[#C1440E] px-2 py-1.5`}>
                 {MEETING_BOARDS.includes(b) && (
                 <div
                   onDragOver={(e) => e.preventDefault()}
@@ -2305,7 +2305,7 @@ export default function Planning() {
 
                 {/* Finestate: Errands (its own column, right after Meetings), then Y. */}
                 {(b === "master" ? ["errand", "rest"] : ["core", "rest"]).map((col) => { const gi = col === "core" ? 0 : 1; const tail = col === "errand" ? "errand" : "rest"; return (
-                  <div key={col} className={`${col === "rest" ? "order-3" : "order-2"} ${b === "master" ? (col === "rest" ? "col-start-2 row-span-3 row-start-1" : "col-start-3 row-start-1") : ""} ${isRed(`${b}-${col}`) ? "ink-red" : ""} relative min-w-0 self-stretch border-[3px] border-[#C1440E] p-1.5`}>
+                  <div key={col} className={`${col === "rest" ? "order-3" : "order-2"} ${b === "master" ? (col === "rest" ? "col-start-2 row-span-3 row-start-1" : "col-start-3 row-span-3 row-start-1") : ""} ${isRed(`${b}-${col}`) ? "ink-red" : ""} relative min-w-0 self-stretch border-[3px] border-[#C1440E] p-1.5`}>
                     {/* Purple plus, top right: opens every sub list in this box at once, then a minus shuts them all. */}
                     {HYPER_ONLY.includes(b) && (() => {
                       const gs = colGroups(b, col);
@@ -2662,9 +2662,9 @@ export default function Planning() {
       {/* On trial: the three lists sit in the same row as meetings and the long list, five across. */}
       <div className="contents">
         {/* General list and HF list, each in its own framed column, side by side. */}
-        {/* To do (the first) is set aside: its lines moved into Reminders. HF list sits under Reminders. */}
+        {/* To do (the first) is set aside: its lines moved into Reminders. HF list has its own column, right of Reminders. */}
         {TWOCOLS.filter(([k]) => k !== "errands").map(([k, label]) => { const ki = 1; const hidden = hiddenRows(cols[k]); return (
-          <div key={k} className={`order-4 col-start-3 row-span-2 row-start-2 ${isRed(`two-${k}`) ? "ink-red" : ""} self-stretch relative flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
+          <div key={k} className={`order-4 col-start-4 row-span-3 row-start-1 ${isRed(`two-${k}`) ? "ink-red" : ""} self-stretch relative flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
             <p className="mb-1 flex items-center pl-[2px] text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900">
               {colTitle(`two-${k}`, label)}
               {inkToggle(`two-${k}`, true)}
@@ -2762,7 +2762,7 @@ export default function Planning() {
           </div>
         ); })}
         {/* Master's notes on the far right: one frame with one editing bar, and five fixed boxes in it. */}
-        <div className="order-5 col-start-4 row-span-3 row-start-1 flex min-w-0 flex-col gap-1.5 self-stretch">
+        <div className="order-5 col-start-5 row-span-3 row-start-1 flex min-w-0 flex-col gap-1.5 self-stretch">
           {/* The older notes boxes stay saved, hidden. */}
           {[["scratch", "Notes"]].map(([k, label]) => {
             const ink = `note-${k}`;
