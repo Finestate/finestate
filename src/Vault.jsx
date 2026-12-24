@@ -52,10 +52,14 @@ function Cell({ value, onSave }) {
 
 // Loaded once in the background as soon as an admin signs in, so the page opens filled.
 // Held only in this tab's memory (no passwords in it: those stay locked on the server).
-let cache = null;
+// A copy (no passwords) is also kept for this tab, so a refresh opens filled straight away;
+// it goes when the tab is closed, and the server copy is always fetched fresh behind it.
+const TAB_KEY = "finestate.vault.list";
+let cache = (() => { try { return JSON.parse(sessionStorage.getItem(TAB_KEY) || "null"); } catch { return null; } })();
+const keep = (j) => { cache = j; try { sessionStorage.setItem(TAB_KEY, JSON.stringify(j)); } catch {} };
 let pending = null;
 export function preloadVault() {
-  if (!pending) pending = call("list").then((j) => { cache = j; return j; });
+  if (!pending) pending = call("list").then((j) => { keep(j); return j; });
   return pending;
 }
 
@@ -78,7 +82,7 @@ export default function Vault() {
   const [editing, setEditing] = useState(null); // "row:col" of a locked cell being changed
   const [editIn, setEditIn] = useState("");
 
-  const apply = (j) => { cache = j; setTables(j.tables); setHasCode(j.hasCode); setLockedUntil(j.lockedUntil || 0); setErr(""); setSetup(false); };
+  const apply = (j) => { keep(j); setTables(j.tables); setHasCode(j.hasCode); setLockedUntil(j.lockedUntil || 0); setErr(""); setSetup(false); };
   const load = () =>
     (cache ? Promise.resolve(cache).then(apply) : Promise.resolve())
       .then(() => { pending = null; return preloadVault(); })
