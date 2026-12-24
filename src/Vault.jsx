@@ -108,6 +108,19 @@ export default function Vault() {
     patchRow(row.id, (r) => ({ ...r, cells: r.cells.map((c, i) => (i === ci ? value : c)) }));
     try { await call("cell", { table: table.id, row: row.id, col: ci, value }); } catch (e) { setErr(e.message); }
   };
+  // The pencil's popup: the current password shown, a field for the new one, Save or Cancel.
+  const [editBox, setEditBox] = useState(null); // { rowId, col, current }
+  const [newPw, setNewPw] = useState("");
+  const saveEditBox = async () => {
+    const { rowId, col } = editBox;
+    const value = newPw;
+    setEditBox(null);
+    setNewPw("");
+    try {
+      await call("cell", { table: table.id, row: rowId, col, value });
+      patchRow(rowId, (r) => ({ ...r, has: [...new Set([...r.has, col])] }));
+    } catch (e) { setErr(e.message); }
+  };
   const saveLocked = async (row, ci) => {
     const value = editIn;
     setEditing(null);
@@ -179,7 +192,7 @@ export default function Vault() {
       setGate(null);
       setErr("");
       // The pencil: the field opens holding the current password, to change from.
-      if (copy === "edit") { setEditing(k); setEditIn(j.secret); return; }
+      if (copy === "edit") { setNewPw(""); setEditBox({ rowId: row, col, current: j.secret }); return; }
       if (copy) {
         await navigator.clipboard.writeText(j.secret);
         setShown((s) => ({ ...s, [k]: "Copied" }));
@@ -269,6 +282,26 @@ export default function Vault() {
   );
 
   // A plain box like the other sites' popups: one field, Submit and Cancel. Stays until one is pressed.
+  const editPopup = editBox && (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
+      <div className="w-[380px] rounded-xl border border-[#C1440E] bg-white px-6 py-6 text-center shadow-xl">
+        {editBox.current && <p className="mb-3 whitespace-pre-wrap break-all text-[13px] text-neutral-900">{editBox.current}</p>}
+        <input
+          autoFocus
+          value={newPw}
+          onChange={(e) => setNewPw(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && newPw) saveEditBox(); }}
+          placeholder="Enter new password"
+          className="mx-auto block h-[26px] w-56 rounded border border-neutral-300 px-2 text-[12px] outline-none placeholder:text-neutral-400 focus:border-[#C1440E]"
+        />
+        <div className="mt-4 flex justify-center gap-6 text-[12px] font-medium uppercase tracking-wide text-[#C1440E]">
+          <button disabled={!newPw} onClick={saveEditBox} className="hover:opacity-70 disabled:opacity-40">Save</button>
+          <button onClick={() => { setEditBox(null); setNewPw(""); }} className="hover:opacity-70">Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+
   const gatePopup = gate && (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
       <div className="w-[380px] rounded-xl border border-[#C1440E] bg-white px-6 py-6 text-center shadow-xl">
@@ -292,6 +325,7 @@ export default function Vault() {
   return (
     <div className="space-y-3">
       {gatePopup}
+      {editPopup}
       {err && <p className="text-[11px] font-bold text-[#C1440E]">{err}</p>}
       {lockedUntil > Date.now() && <p className="text-[11px] font-bold text-[#C1440E]">Locked until {new Date(lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} after too many wrong vault codes.</p>}
 
@@ -398,7 +432,7 @@ export default function Vault() {
                             </>
                           )}
                           {/* A pencil changes a saved password; a row with none shows a plus to add one. */}
-                          <button onClick={() => (r.has.includes(ci) ? reveal(r.id, ci, "edit") : (setEditing(k), setEditIn("")))} title={r.has.includes(ci) ? "Change the password" : "Add a password"} className={`mt-[2px] ${r.has.includes(ci) ? "text-neutral-900 hover:text-[#9c7c33]" : "text-[#0f766e] hover:text-[#0c5e57]"}`}>
+                          <button onClick={() => (r.has.includes(ci) ? reveal(r.id, ci, "edit") : (setNewPw(""), setEditBox({ rowId: r.id, col: ci, current: "" })))} title={r.has.includes(ci) ? "Change the password" : "Add a password"} className={`mt-[2px] ${r.has.includes(ci) ? "text-neutral-900 hover:text-[#9c7c33]" : "text-[#0f766e] hover:text-[#0c5e57]"}`}>
                             {r.has.includes(ci) ? <Pencil size={11} /> : <Plus size={11} strokeWidth={3} />}
                           </button>
                         </>
