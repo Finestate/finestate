@@ -151,6 +151,19 @@ export default async function handler(req, res) {
         });
         await writeDoc(token, doc);
       }
+      // Once: a Domains section under Emails (just above Hosting and building), with a blank row ready.
+      // Every new section always starts with one blank row.
+      if (doc.tables.some((x) => ver(x) < 5)) {
+        doc.tables = doc.tables.map((x) => {
+          if (ver(x) >= 5) return x;
+          const rows = x.rows.slice();
+          let at = rows.findIndex((r) => /hosting/i.test(String(r.section || "")));
+          if (at < 0) at = rows.length;
+          rows.splice(at, 0, { id: newId(), section: "Domains", cells: x.headers.map(() => ""), enc: {} }, { id: newId(), cells: x.headers.map(() => ""), enc: {} });
+          return { ...x, rows, tidy: 5 };
+        });
+        await writeDoc(token, doc);
+      }
       const t = await readTries(doc);
       return res.status(200).json({ tables: doc.tables.map(view), hasCode: !!doc.code, lockedUntil: t.until > Date.now() ? t.until : 0, log: doc.log.slice(0, 50) });
     }

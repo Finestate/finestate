@@ -447,7 +447,7 @@ export default function Vault() {
                 </span>
               </div>
             ))}
-            <button onClick={() => addRow()} className="flex h-[21px] w-full items-center border-t border-black px-2 text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57]">Add</button>
+            {/* No Add at the foot: each row's own plus adds a row under it. */}
           </>
         )}
       </div>
