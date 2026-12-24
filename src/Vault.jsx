@@ -322,15 +322,13 @@ export default function Vault() {
                     <span key={ci} className={`flex min-w-0 items-start gap-1 px-1.5 py-[3px] ${border}`}>
                       {editing === k ? (
                         <>
-                          <input autoFocus type="password" value={editIn} onChange={(e) => setEditIn(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveLocked(r, ci)} placeholder="New value" className="block w-full min-w-0 bg-transparent text-[11px] leading-[15px] outline-none" />
-                          <button onClick={() => saveLocked(r, ci)} className="text-[11px] font-bold text-[#0f766e]">Save</button>
-                          <button onClick={() => setEditing(null)} className="text-neutral-900"><X size={11} /></button>
+                          {/* Just type: Enter or clicking away saves, Esc leaves it as it was. */}
+                          <input autoFocus value={editIn} onChange={(e) => setEditIn(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setEditIn(""); setEditing(null); } }} onBlur={() => (editIn ? saveLocked(r, ci) : setEditing(null))} className="block w-full min-w-0 bg-transparent text-[11px] leading-[15px] text-neutral-900 outline-none" />
                         </>
                       ) : asking ? (
                         <>
-                          <input autoFocus type="password" value={codeIn} onChange={(e) => setCodeIn(e.target.value)} onKeyDown={(e) => e.key === "Enter" && reveal(r.id, ci, askFor.copy, codeIn)} placeholder="Vault code" className="block w-full min-w-0 bg-transparent text-[11px] leading-[15px] outline-none" />
-                          <button onClick={() => reveal(r.id, ci, askFor.copy, codeIn)} className="text-[11px] font-bold text-[#0f766e]">OK</button>
-                          <button onClick={() => setAskFor(null)} className="text-neutral-900"><X size={11} /></button>
+                          {/* The vault code: type it and press Enter. Clicking away closes it. */}
+                          <input autoFocus type="password" value={codeIn} onChange={(e) => setCodeIn(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") reveal(r.id, ci, askFor.copy, codeIn); if (e.key === "Escape") setAskFor(null); }} onBlur={() => setAskFor(null)} placeholder="Vault code" className="block w-full min-w-0 bg-transparent text-[11px] leading-[15px] outline-none" />
                         </>
                       ) : (
                         <>
