@@ -313,7 +313,7 @@ export default function Vault() {
         )}
         {/* Far right of the bar: the bin takes off this bar and its headings only; the rows stay. */}
         {/* Laid out like the editing column below (unseen plus icons as spacers) so the bins line up. */}
-        <span className="flex items-center justify-center gap-1.5">
+        <span className="flex h-full items-center justify-center gap-1.5 border-l border-transparent">
           <Plus size={11} strokeWidth={3} className="invisible" />
           <ListPlus size={11} className="invisible" />
           <button onClick={() => (row ? binSection(row) : binFirst())} title="Remove this section heading (its rows stay)" className="text-neutral-900 hover:text-[#C1440E]"><Trash2 size={11} /></button>
