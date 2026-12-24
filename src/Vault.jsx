@@ -206,6 +206,28 @@ export default function Vault() {
   // Every column the same width, then the narrow editing column at the far right.
   const cols = table ? `repeat(${Math.max(1, table.headers.length)}, minmax(0, 1fr)) 40px` : "1fr";
 
+  // A section: its bar one level down from Logins, then the full column headings, the
+  // editing column showing its plus and bin too so every row lines up.
+  const sectionHead = (name) => (
+    <>
+      <div className="flex h-[21px] items-center border-b border-black px-2" style={{ backgroundColor: HEADER_BG }}>
+        <span className={head}>{name}</span>
+      </div>
+      <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: COLHEAD_BG }}>
+        {table.headers.map((h, i) => (
+          <span key={i} className={`flex min-w-0 items-start gap-1 px-1.5 py-[3px] ${head} ${i ? "border-l border-black" : ""}`}>
+            <span className="min-w-0 break-words">{h}</span>
+            {table.locked.includes(i) && <Lock size={10} className="mt-[2px] shrink-0" />}
+          </span>
+        ))}
+        <span className="flex items-start justify-center gap-1.5 border-l border-black pt-[5px] text-neutral-900">
+          <Plus size={11} strokeWidth={3} />
+          <Trash2 size={11} />
+        </span>
+      </div>
+    </>
+  );
+
   return (
     <div className="space-y-3">
       {err && <p className="text-[11px] font-bold text-[#C1440E]">{err}</p>}
@@ -287,20 +309,8 @@ export default function Vault() {
         {tables && !tables.length && <p className="px-2 py-1 text-[11px] text-neutral-600">Nothing here yet. Press Import and pick the spreadsheet.</p>}
         {table && (
           <>
-            {/* The section bar, one level down from Logins. */}
-            <div className="flex h-[21px] items-center border-b border-black px-2" style={{ backgroundColor: HEADER_BG }}>
-              <span className={head}>Emails</span>
-            </div>
-            <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: COLHEAD_BG }}>
-              {table.headers.map((h, i) => (
-                <span key={i} className={`flex min-w-0 items-start gap-1 px-1.5 py-[3px] ${head} ${i ? "border-l border-black" : ""}`}>
-                  <span className="min-w-0 break-words">{h}</span>
-                  {table.locked.includes(i) && <Lock size={10} className="mt-[2px] shrink-0" />}
-                </span>
-              ))}
-              <span className="border-l border-black" />
-            </div>
-            {rows.map((r) => (
+            {sectionHead("Emails")}
+            {rows.map((r) => r.section ? <div key={r.id}>{sectionHead(r.section)}</div> : (
               <div key={r.id} className="grid border-b border-black last:border-b-0" style={{ gridTemplateColumns: cols }}>
                 {table.headers.map((_, ci) => {
                   const k = `${r.id}:${ci}`;

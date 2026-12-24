@@ -70,7 +70,7 @@ async function saveTries(doc, t) {
 // What the page may see: everything except the locked text itself.
 const view = (t) => ({
   id: t.id, name: t.name, headers: t.headers, locked: t.locked,
-  rows: t.rows.filter((r) => !r.hidden).map((r) => ({ id: r.id, cells: r.cells, has: Object.keys(r.enc || {}).filter((k) => r.enc[k]).map(Number) })),
+  rows: t.rows.filter((r) => !r.hidden).map((r) => ({ id: r.id, cells: r.cells, ...(r.section ? { section: r.section } : {}), has: Object.keys(r.enc || {}).filter((k) => r.enc[k]).map(Number) })),
 });
 const clip = (v, n = 4000) => String(v ?? "").slice(0, n);
 const newId = () => "v" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
@@ -122,11 +122,23 @@ export default async function handler(req, res) {
     const doc = await readDoc(token);
 
     if (job === "list") {
-      if (doc.tables.some((x) => x.tidy !== 2 && x.tidy !== 3)) { doc.tables = doc.tables.map((x) => (x.tidy === 2 || x.tidy === 3 ? x : tidy(key, x))); await writeDoc(token, doc); }
+      const ver = (x) => Number(x.tidy) || 0;
+      if (doc.tables.some((x) => ver(x) < 2)) { doc.tables = doc.tables.map((x) => (ver(x) >= 2 ? x : tidy(key, x))); await writeDoc(token, doc); }
       // Once: the spreadsheet's own title lines (Custodian master, Directory, Emails) are hidden, not deleted.
-      if (doc.tables.some((x) => x.tidy !== 3)) {
+      if (doc.tables.some((x) => ver(x) < 3)) {
         const TITLE = /^\s*(custodian\s*master|directory|emails?)\s*$/i;
-        doc.tables = doc.tables.map((x) => (x.tidy === 3 ? x : { ...x, tidy: 3, rows: x.rows.map((r) => (r.cells.filter((c) => String(c).trim()).length === 1 && TITLE.test(r.cells.find((c) => String(c).trim())) && !Object.keys(r.enc || {}).length ? { ...r, hidden: true } : r)) }));
+        doc.tables = doc.tables.map((x) => (ver(x) >= 3 ? x : { ...x, tidy: 3, rows: x.rows.map((r) => (r.cells.filter((c) => String(c).trim()).length === 1 && TITLE.test(r.cells.find((c) => String(c).trim())) && !Object.keys(r.enc || {}).length ? { ...r, hidden: true } : r)) }));
+        await writeDoc(token, doc);
+      }
+      // Once: a Hosting and building section starts under the Gmail row.
+      if (doc.tables.some((x) => ver(x) < 4)) {
+        doc.tables = doc.tables.map((x) => {
+          if (ver(x) >= 4) return x;
+          const rows = x.rows.slice();
+          const at = rows.findIndex((r) => !r.hidden && /^\s*gmail/i.test(String(r.cells[0] || "")));
+          if (at >= 0) rows.splice(at + 1, 0, { id: newId(), section: "Hosting and building", cells: x.headers.map(() => ""), enc: {} });
+          return { ...x, rows, tidy: 4 };
+        });
         await writeDoc(token, doc);
       }
       const t = await readTries(doc);
