@@ -2661,7 +2661,7 @@ export default function Planning() {
         {/* General list and HF list, each in its own framed column, side by side. */}
         {/* To do (the first) is set aside: its lines moved into Reminders. HF list sits under Reminders. */}
         {TWOCOLS.filter(([k]) => k !== "errands").map(([k, label]) => { const ki = 1; const hidden = hiddenRows(cols[k]); return (
-          <div key={k} className={`order-4 col-start-3 row-start-2 ${isRed(`two-${k}`) ? "ink-red" : ""} ${ki ? "self-start" : "self-stretch"} relative flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
+          <div key={k} className={`order-4 col-start-3 row-span-2 row-start-2 ${isRed(`two-${k}`) ? "ink-red" : ""} self-stretch relative flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
             <p className="mb-1 flex items-center pl-[2px] text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900">
               {colTitle(`two-${k}`, label)}
               {inkToggle(`two-${k}`, true)}
@@ -2764,7 +2764,7 @@ export default function Planning() {
           {[["scratch", "Notes"]].map(([k, label]) => {
             const ink = `note-${k}`;
             return (
-              <div key={k} className={`${isRed(ink) ? "ink-red " : ""}flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
+              <div key={k} className={`${isRed(ink) ? "ink-red " : ""}flex min-w-0 flex-1 flex-col border-[3px] border-[#C1440E] p-1.5`}>
                 <div className="mb-1.5 flex items-center gap-1 border-b border-[#C1440E] pb-1">
                   <span className="mr-1 text-[11px] font-bold uppercase leading-none tracking-[0.06em] text-neutral-900">{label}</span>
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => noteCmd(lastBox.current, "bold")} title="Bold the highlighted words" className="-m-1 flex h-6 w-6 items-center justify-center rounded text-neutral-900 hover:bg-black/5">
