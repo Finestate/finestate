@@ -46,6 +46,23 @@ const goodUnlock = (key, doc, u) => {
   const want = crypto.createHmac("sha256", key).update(`unlock:${exp}:${doc.code}`).digest("hex");
   return want.length === sig.length && crypto.timingSafeEqual(Buffer.from(want), Buffer.from(sig));
 };
+// The other sites' own read-only logins backup links. Called only from here (server side),
+// with the shared key from the env var FINESTATE_BACKUP_KEY, after the vault code is given.
+const REMOTES = [
+  { name: "Says", url: "https://saysops.com/api/vault?do=backup-logins" },
+];
+const fetchRemotes = async () => {
+  const k = process.env.FINESTATE_BACKUP_KEY;
+  if (!k) return REMOTES.map((r) => ({ name: r.name, error: "Backup key not set" }));
+  return Promise.all(REMOTES.map(async (r) => {
+    try {
+      const resp = await fetch(r.url, { headers: { "x-backup-key": k }, signal: AbortSignal.timeout(12000) });
+      if (!resp.ok) return { name: r.name, error: `${r.name} said ${resp.status}` };
+      const j = await resp.json();
+      return { name: r.name, tables: Array.isArray(j.tables) ? j.tables : [] };
+    } catch (e) { return { name: r.name, error: `${r.name} not reached` }; }
+  }));
+};
 const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 const sb = (token) => ({ apikey: SB_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
@@ -296,9 +313,10 @@ export default async function handler(req, res) {
         headers: tb.headers,
         rows: tb.rows.filter((r) => !r.hidden).map((r) => (typeof r.section === "string" ? { section: r.section } : { cells: tb.headers.map((_, ci) => (r.enc?.[ci] ? unlock(key, r.enc[ci]) : r.cells[ci] || "")) })),
       }));
-      doc.log = [{ at: new Date().toISOString(), what: "Downloaded the whole vault" }, ...doc.log].slice(0, 500);
+      const others = body.remote ? await fetchRemotes() : undefined;
+      doc.log = [{ at: new Date().toISOString(), what: body.remote ? "Downloaded the whole vault and the other sites' logins" : "Downloaded the whole vault" }, ...doc.log].slice(0, 500);
       await writeDoc(token, doc);
-      return res.status(200).json({ tables, unlock: makeUnlock(key, doc) });
+      return res.status(200).json({ tables, others, unlock: makeUnlock(key, doc) });
     }
 
     // Shows one password: needs the vault code, counts wrong tries, and logs every reveal.

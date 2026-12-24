@@ -215,7 +215,7 @@ export default function Vault({ backupRun } = {}) {
     const c = typed ?? "";
     if (!c && !pass) { openGate((cc) => download(cc)); return; }
     try {
-      const j = await call("export", c ? { code: c } : { unlock: pass });
+      const j = await call("export", { ...(c ? { code: c } : { unlock: pass }), ...(backupRun ? { remote: true } : {}) });
       keepPass(j.unlock);
       setGate(null);
       setErr("");
@@ -233,7 +233,26 @@ export default function Vault({ backupRun } = {}) {
       a.download = `Logins ${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      if (backupRun) backupRun();
+      // Backup all: each other site's logins as its own Excel file too.
+      (j.others || []).forEach((o, oi) => {
+        if (o.error || !o.tables?.length) { setErr(o.error || `${o.name}: nothing came back`); return; }
+        const sh = o.tables.map((t) => {
+          const out = [{ cells: t.headers || [], bold: true }];
+          (t.rows || []).forEach((r) => {
+            if (r && !Array.isArray(r) && r.section !== undefined) out.push({ cells: [] }, { cells: [String(r.section).toUpperCase()], bold: true }, { cells: t.headers || [], bold: true });
+            else out.push({ cells: Array.isArray(r) ? r : r?.cells || [] });
+          });
+          return { name: String(t.name || o.name).slice(0, 31), rows: out };
+        });
+        setTimeout(() => {
+          const b = document.createElement("a");
+          b.href = URL.createObjectURL(writeXlsx(sh));
+          b.download = `${o.name} logins ${new Date().toISOString().slice(0, 10)}.xlsx`;
+          b.click();
+          setTimeout(() => URL.revokeObjectURL(b.href), 1000);
+        }, 400 * (oi + 1));
+      });
+      if (backupRun) setTimeout(backupRun, 400 * ((j.others || []).length + 1));
     } catch (e) {
       keepPass("");
       if (e.lockedUntil) { setLockedUntil(e.lockedUntil); setGate(null); setErr(e.message); }
