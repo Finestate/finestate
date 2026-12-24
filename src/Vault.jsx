@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Eye, Copy, Search, Upload, X, Lock, Plus, Trash2, Pencil, Download } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { readXlsx } from "./vault/xlsx.js";
+import { writeXlsx } from "./vault/xlsxWrite.js";
 
 // Admin > Logins: the password vault. The spreadsheet is kept exactly as it was: each
 // sheet a table with the same headings, rows and cells. Cells in a locked column (the
@@ -128,7 +129,7 @@ export default function Vault() {
   };
 
   // Show or copy one locked cell. Needs the vault code; it is asked once and kept for five minutes.
-  // Download: the whole vault as a spreadsheet file (CSV), passwords shown. Needs the vault code.
+  // Download: the whole vault as an Excel file, passwords shown. Needs the vault code.
   const [dlAsk, setDlAsk] = useState(false);
   const [dlCode, setDlCode] = useState("");
   const download = async (typed) => {
@@ -140,21 +141,18 @@ export default function Vault() {
       code.current = { v: c, at: Date.now() };
       setDlAsk(false);
       setErr("");
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const lines = [];
-      j.tables.forEach((t, ti) => {
-        if (ti) lines.push("");
-        if (j.tables.length > 1) lines.push(esc(t.name));
-        lines.push(t.headers.map(esc).join(","));
+      // One Excel sheet per table: headings in bold, each section a bold line then its headings again.
+      const sheets = j.tables.map((t) => {
+        const out = [{ cells: t.headers, bold: true }];
         t.rows.forEach((r) => {
-          if (r.section) { lines.push(""); lines.push(esc(r.section.toUpperCase())); lines.push(t.headers.map(esc).join(",")); }
-          else lines.push(r.cells.map(esc).join(","));
+          if (r.section) { out.push({ cells: [] }, { cells: [r.section.toUpperCase()], bold: true }, { cells: t.headers, bold: true }); }
+          else out.push({ cells: r.cells });
         });
+        return { name: t.name, rows: out };
       });
-      const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `Logins ${new Date().toISOString().slice(0, 10)}.csv`;
+      a.href = URL.createObjectURL(writeXlsx(sheets));
+      a.download = `Logins ${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch (e) {
@@ -175,6 +173,8 @@ export default function Vault() {
       code.current = { v: c, at: Date.now() };
       setAskFor(null);
       setErr("");
+      // The pencil: the field opens holding the current password, to change from.
+      if (copy === "edit") { setEditing(k); setEditIn(j.secret); return; }
       if (copy) {
         await navigator.clipboard.writeText(j.secret);
         setShown((s) => ({ ...s, [k]: "Copied" }));
@@ -383,7 +383,7 @@ export default function Vault() {
                             </>
                           )}
                           {/* A pencil changes a saved password; a row with none shows a plus to add one. */}
-                          <button onClick={() => { setEditing(k); setEditIn(""); }} title={r.has.includes(ci) ? "Change the password" : "Add a password"} className={`mt-[2px] ${r.has.includes(ci) ? "text-neutral-900 hover:text-[#9c7c33]" : "text-[#0f766e] hover:text-[#0c5e57]"}`}>
+                          <button onClick={() => (r.has.includes(ci) ? reveal(r.id, ci, "edit") : (setEditing(k), setEditIn("")))} title={r.has.includes(ci) ? "Change the password" : "Add a password"} className={`mt-[2px] ${r.has.includes(ci) ? "text-neutral-900 hover:text-[#9c7c33]" : "text-[#0f766e] hover:text-[#0c5e57]"}`}>
                             {r.has.includes(ci) ? <Pencil size={11} /> : <Plus size={11} strokeWidth={3} />}
                           </button>
                         </>
