@@ -50,6 +50,7 @@ const goodUnlock = (key, doc, u) => {
 // with the shared key from the env var FINESTATE_BACKUP_KEY, after the vault code is given.
 const REMOTES = [
   { name: "Says", url: "https://saysops.com/api/vault?do=backup-logins" },
+  { name: "Silx", url: "https://silxops.com/api/lead-in?do=backup-logins" },
 ];
 const fetchRemotes = async () => {
   const k = process.env.FINESTATE_BACKUP_KEY;
