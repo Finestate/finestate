@@ -104,7 +104,10 @@ export default function Vault({ backupRun } = {}) {
 
   const patchRow = (rowId, fn) =>
     setTables((ts) => ts.map((t) => (t.id !== table.id ? t : { ...t, rows: t.rows.map((r) => (r.id === rowId ? fn(r) : r)) })));
+  // A row just added with + stays right under the row clicked until its name is typed, then it takes its A to Z place.
+  const [fresh, setFresh] = useState(null); // { id, after }
   const saveCell = async (row, ci, value) => {
+    if (ci === 0 && String(value).trim() && fresh && fresh.id === row.id) setFresh(null);
     patchRow(row.id, (r) => ({ ...r, cells: r.cells.map((c, i) => (i === ci ? value : c)) }));
     try { await call("cell", { table: table.id, row: row.id, col: ci, value }); } catch (e) { setErr(e.message); }
   };
@@ -144,6 +147,7 @@ export default function Vault({ backupRun } = {}) {
         if (at >= 0) rows.splice(at + 1, 0, j.row); else rows.push(j.row);
         return { ...t, rows };
       }));
+      if (after) setFresh({ id: j.row.id, after });
     } catch (e) { setErr(e.message); }
   };
   // A new section under a row: its bar, the headings and one blank row. The name is typed on the bar.
@@ -346,8 +350,10 @@ export default function Vault({ backupRun } = {}) {
   if (table) {
     let group = [];
     const flush = () => { sorted.push(...group.sort(byName)); group = []; };
-    table.rows.forEach((r) => { if (r.section !== undefined) { flush(); sorted.push(r); } else group.push(r); });
+    const pin = fresh && table.rows.find((r) => r.id === fresh.id);
+    table.rows.forEach((r) => { if (r === pin) return; if (r.section !== undefined) { flush(); sorted.push(r); } else group.push(r); });
     flush();
+    if (pin) { const at = sorted.findIndex((r) => r.id === fresh.after); if (at >= 0) sorted.splice(at + 1, 0, pin); else sorted.push(pin); }
   }
   const rows = sorted.filter((r) => !s || r.cells.join(" ").toLowerCase().includes(s));
   // Every column the same width.
