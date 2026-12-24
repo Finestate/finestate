@@ -233,6 +233,15 @@ export default async function handler(req, res) {
       if (!t) return res.status(404).json({ error: "Table not found" });
       const sec = { id: newId(), section: "", cells: t.headers.map(() => ""), enc: {} };
       const blank = { id: newId(), cells: t.headers.map(() => ""), enc: {} };
+      // Above the very first section: the new one takes the top bar, the old first becomes a bar below it.
+      if (body.top) {
+        const old = { id: newId(), section: t.firstHidden ? "" : typeof t.first === "string" ? t.first : "Emails", cells: t.headers.map(() => ""), enc: {} };
+        t.rows.unshift(blank, old);
+        t.first = "";
+        t.firstHidden = false;
+        await writeDoc(token, doc);
+        return res.status(200).json({ top: true, rows: [{ id: blank.id, cells: blank.cells, has: [] }, { id: old.id, cells: old.cells, section: old.section, has: [] }] });
+      }
       const at = body.after ? t.rows.findIndex((x) => x.id === body.after) : -1;
       if (at >= 0) t.rows.splice(at + 1, 0, sec, blank); else t.rows.push(sec, blank);
       await writeDoc(token, doc);

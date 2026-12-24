@@ -143,11 +143,28 @@ export default function Vault() {
     } catch (e) { setErr(e.message); }
   };
   // A new section under a row: its bar, the headings and one blank row. The name is typed on the bar.
-  const addSection = async (after) => {
+  // Anywhere else it goes straight under the row clicked. From a section's first row it asks:
+  // above the whole section, or right under this row.
+  const addSection = async (rowId) => {
+    const all = table.rows;
+    const i = all.findIndex((x) => x.id === rowId);
+    let after = rowId;
+    let top = false;
+    const firstInSection = i === 0 || (i > 0 && all[i - 1].section !== undefined);
+    if (firstInSection) {
+      const pick = await askChoice("Above this section or right below this row?", ["Above", "Below"]);
+      if (!pick) return;
+      if (pick === "Above") {
+        if (i === 0) top = true;
+        else after = i >= 2 ? all[i - 2].id : null;
+        if (!top && !after) top = true;
+      }
+    }
     try {
-      const j = await call("addsection", { table: table.id, after });
+      const j = await call("addsection", { table: table.id, ...(top ? { top: true } : { after }) });
       setTables((ts) => ts.map((t) => {
         if (t.id !== table.id) return t;
+        if (j.top) return { ...t, first: "", rows: [...j.rows, ...t.rows] };
         const rows = t.rows.slice();
         const at = rows.findIndex((x) => x.id === after);
         rows.splice(at >= 0 ? at + 1 : rows.length, 0, ...j.rows);
@@ -166,6 +183,9 @@ export default function Vault() {
   // Our own Yes / Cancel popup, never the browser's.
   const [sure, setSure] = useState(null); // { msg, done }
   const askSure = (msg) => new Promise((done) => setSure({ msg, done }));
+  const [choice, setChoice] = useState(null); // { msg, options, done }
+  const askChoice = (msg, options) => new Promise((done) => setChoice({ msg, options, done }));
+  const answerChoice = (v) => { choice.done(v); setChoice(null); };
   const answerSure = (yes) => { sure.done(yes); setSure(null); };
   const binFirst = async () => {
     if (!(await askSure("Remove this section heading? Its rows stay."))) return;
@@ -371,6 +391,18 @@ export default function Vault() {
     </div>
   );
 
+  const choicePopup = choice && (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
+      <div className="w-[380px] rounded-xl border border-[#C1440E] bg-white px-6 py-6 text-center shadow-xl">
+        <p className="text-[12px] text-neutral-900">{choice.msg}</p>
+        <div className="mt-4 flex justify-center gap-6 text-[12px] font-medium uppercase tracking-wide text-[#C1440E]">
+          {choice.options.map((o) => <button key={o} onClick={() => answerChoice(o)} className="hover:opacity-70">{o}</button>)}
+          <button onClick={() => answerChoice(null)} className="hover:opacity-70">Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+
   const gatePopup = gate && (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
       <div className="w-[380px] rounded-xl border border-[#C1440E] bg-white px-6 py-6 text-center shadow-xl">
@@ -395,6 +427,7 @@ export default function Vault() {
     <div className="space-y-3">
       {gatePopup}
       {surePopup}
+      {choicePopup}
       {editPopup}
       {err && <p className="text-[11px] font-bold text-[#C1440E]">{err}</p>}
       {lockedUntil > Date.now() && <p className="text-[11px] font-bold text-[#C1440E]">Locked until {new Date(lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} after too many wrong vault codes.</p>}
