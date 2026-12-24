@@ -363,14 +363,14 @@ export default function Vault() {
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
       <div className="w-[380px] rounded-xl border border-[#C1440E] bg-white px-6 py-6 text-center shadow-xl">
         {/* The current password in its own box, to read and copy from. */}
-        {editBox.current && <input readOnly value={editBox.current} onFocus={(e) => e.target.select()} className="mx-auto mb-2 block h-[26px] w-56 rounded border border-black bg-neutral-100 px-2 text-[12px] text-neutral-900 outline-none" />}
+        {editBox.current && <input readOnly value={editBox.current} onFocus={(e) => e.target.select()} className="mx-auto mb-2 block h-[26px] w-56 rounded border border-black bg-white px-2 text-left text-[12px] text-neutral-900 outline-none" />}
         <input
           autoFocus
           value={newPw}
           onChange={(e) => setNewPw(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && newPw) saveEditBox(); }}
           placeholder="Enter new password"
-          className="mx-auto block h-[26px] w-56 rounded border border-black px-2 text-[12px] outline-none placeholder:text-neutral-400 focus:border-[#C1440E]"
+          className="mx-auto block h-[26px] w-56 rounded border border-black bg-white px-2 text-left text-[12px] text-neutral-900 outline-none placeholder:text-neutral-400"
         />
         <div className="mt-4 flex justify-center gap-6 text-[12px] font-medium uppercase tracking-wide text-[#C1440E]">
           <button disabled={!newPw} onClick={saveEditBox} className="hover:opacity-70 disabled:opacity-40">Save</button>
