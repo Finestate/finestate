@@ -322,16 +322,16 @@ export default function Vault() {
           "Logins",
           // Search, built into the bar at the far right. (Import is set aside now the sheet is in.)
           <span className="flex items-center gap-3">
+            <span className="flex h-[15px] items-center gap-1 border border-black bg-[#FFE4B3] px-1">
+              <Search size={11} className="shrink-0 text-neutral-900" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} className="h-[13px] w-28 bg-transparent text-[11px] leading-none text-neutral-900 outline-none" />
+            </span>
             {/* Download the whole table, passwords shown; asks the vault code first. */}
             {dlAsk ? (
               <input autoFocus type="password" value={dlCode} onChange={(e) => setDlCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") download(dlCode); if (e.key === "Escape") setDlAsk(false); }} onBlur={() => setDlAsk(false)} placeholder="Vault code" className="h-[15px] w-24 border border-black bg-[#FFE4B3] px-1 text-[11px] outline-none" />
             ) : (
               <button onClick={() => download()} title="Download the whole table (passwords shown)" className="text-neutral-900 hover:text-[#9c7c33]"><Download size={12} strokeWidth={2.5} /></button>
             )}
-            <span className="-mr-1 flex h-[15px] items-center gap-1 border border-black bg-[#FFE4B3] px-1">
-              <Search size={11} className="shrink-0 text-neutral-900" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} className="h-[13px] w-28 bg-transparent text-[11px] leading-none text-neutral-900 outline-none" />
-            </span>
             <label className="hidden cursor-pointer items-center gap-1 text-[11px] font-bold text-neutral-900 hover:text-[#9c7c33]">
               <Upload size={11} /> Import
               <input type="file" accept=".xlsx" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
