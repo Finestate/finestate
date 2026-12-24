@@ -36,6 +36,16 @@ const unlock = (key, packed) => {
 };
 // The vault code is kept only as a keyed fingerprint, so it cannot be guessed offline without the key.
 const codePrint = (key, code) => crypto.createHmac("sha256", key).update("vault-code:" + String(code)).digest("hex");
+// After the vault code is given once, the page gets an unlock pass for 12 hours, tied to the
+// current code, so it is not asked again until the tab is closed.
+const UNLOCK_MS = 12 * 3600 * 1000;
+const makeUnlock = (key, doc) => { const exp = Date.now() + UNLOCK_MS; return `${exp}.${crypto.createHmac("sha256", key).update(`unlock:${exp}:${doc.code}`).digest("hex")}`; };
+const goodUnlock = (key, doc, u) => {
+  const [exp, sig] = String(u || "").split(".");
+  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  const want = crypto.createHmac("sha256", key).update(`unlock:${exp}:${doc.code}`).digest("hex");
+  return want.length === sig.length && crypto.timingSafeEqual(Buffer.from(want), Buffer.from(sig));
+};
 const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 const sb = (token) => ({ apikey: SB_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
@@ -218,7 +228,9 @@ export default async function handler(req, res) {
       if (!doc.code) return res.status(400).json({ error: "Set a vault code first" });
       const t = await readTries(doc);
       if (t.until > Date.now()) return res.status(423).json({ error: "Locked after too many wrong tries", lockedUntil: t.until });
-      if (!same(codePrint(key, body.code || ""), doc.code)) {
+      // An expired pass with no code typed just asks for the code; it is not a wrong try.
+      if (!goodUnlock(key, doc, body.unlock) && !body.code) return res.status(401).json({ error: "Vault code needed" });
+      if (!goodUnlock(key, doc, body.unlock) && !same(codePrint(key, body.code || ""), doc.code)) {
         const n = (t.n || 0) + 1;
         const nt = n >= MAX_TRIES ? { n: 0, until: Date.now() + LOCK_SECONDS * 1000 } : { n, until: 0 };
         await saveTries(doc, nt);
@@ -234,7 +246,7 @@ export default async function handler(req, res) {
       }));
       doc.log = [{ at: new Date().toISOString(), what: "Downloaded the whole vault" }, ...doc.log].slice(0, 500);
       await writeDoc(token, doc);
-      return res.status(200).json({ tables });
+      return res.status(200).json({ tables, unlock: makeUnlock(key, doc) });
     }
 
     // Shows one password: needs the vault code, counts wrong tries, and logs every reveal.
@@ -242,7 +254,9 @@ export default async function handler(req, res) {
       if (!doc.code) return res.status(400).json({ error: "Set a vault code first" });
       const t = await readTries(doc);
       if (t.until > Date.now()) return res.status(423).json({ error: "Locked after too many wrong tries", lockedUntil: t.until });
-      if (!same(codePrint(key, body.code || ""), doc.code)) {
+      // An expired pass with no code typed just asks for the code; it is not a wrong try.
+      if (!goodUnlock(key, doc, body.unlock) && !body.code) return res.status(401).json({ error: "Vault code needed" });
+      if (!goodUnlock(key, doc, body.unlock) && !same(codePrint(key, body.code || ""), doc.code)) {
         const n = (t.n || 0) + 1;
         const nt = n >= MAX_TRIES ? { n: 0, until: Date.now() + LOCK_SECONDS * 1000 } : { n, until: 0 };
         await saveTries(doc, nt);
@@ -257,7 +271,7 @@ export default async function handler(req, res) {
       const secret = unlock(key, row.enc[ci]);
       doc.log = [{ at: new Date().toISOString(), what: "Shown", service: `${tb.name}: ${row.cells.find((x) => x) || "row"} / ${tb.headers[ci] || "column"}` }, ...doc.log].slice(0, 500);
       await writeDoc(token, doc);
-      return res.status(200).json({ secret });
+      return res.status(200).json({ secret, unlock: makeUnlock(key, doc) });
     }
 
     return res.status(400).json({ error: "Unknown job" });

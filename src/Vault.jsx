@@ -65,6 +65,12 @@ export function preloadVault() {
   return pending;
 }
 
+// The unlock pass from the server after the vault code is given once: kept for this tab only,
+// so the code is asked again only after the tab is closed (or after 12 hours).
+const PASS_KEY = "finestate.vault.unlock";
+const unlockPass = () => { try { return sessionStorage.getItem(PASS_KEY) || ""; } catch { return ""; } };
+const keepPass = (p) => { try { if (p) sessionStorage.setItem(PASS_KEY, p); else sessionStorage.removeItem(PASS_KEY); } catch {} };
+
 export default function Vault() {
   const [tables, setTables] = useState(cache ? cache.tables : null);
   const [open, setOpenRaw] = useState(() => { try { return localStorage.getItem(OPEN_KEY) || ""; } catch { return ""; } });
@@ -75,8 +81,10 @@ export default function Vault() {
   const [setup, setSetup] = useState(false);
   const [q, setQ] = useState("");
   const [shown, setShown] = useState({}); // "row:col" -> text, for 30 seconds
-  const [askFor, setAskFor] = useState(null); // { row, col, copy } waiting for the vault code
+  // The vault code popup: stays open until the code is given or Cancel is pressed.
+  const [gate, setGate] = useState(null); // { run(code), msg }
   const [codeIn, setCodeIn] = useState("");
+  const openGate = (run, msg = "") => { setCodeIn(""); setGate({ run, msg }); };
   const code = useRef({ v: "", at: 0 });
   const [newCode, setNewCode] = useState("");
   const [imp, setImp] = useState(null);
@@ -130,16 +138,14 @@ export default function Vault() {
 
   // Show or copy one locked cell. Needs the vault code; it is asked once and kept for five minutes.
   // Download: the whole vault as an Excel file, passwords shown. Needs the vault code.
-  const [dlAsk, setDlAsk] = useState(false);
-  const [dlCode, setDlCode] = useState("");
   const download = async (typed) => {
-    const fresh = code.current.v && Date.now() - code.current.at < CODE_MS;
-    const c = typed ?? (fresh ? code.current.v : "");
-    if (!c) { setDlAsk(true); setDlCode(""); return; }
+    const pass = unlockPass();
+    const c = typed ?? "";
+    if (!c && !pass) { openGate((cc) => download(cc)); return; }
     try {
-      const j = await call("export", { code: c });
-      code.current = { v: c, at: Date.now() };
-      setDlAsk(false);
+      const j = await call("export", c ? { code: c } : { unlock: pass });
+      keepPass(j.unlock);
+      setGate(null);
       setErr("");
       // One Excel sheet per table: headings in bold, each section a bold line then its headings again.
       const sheets = j.tables.map((t) => {
@@ -156,22 +162,21 @@ export default function Vault() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch (e) {
-      code.current = { v: "", at: 0 };
-      setErr(e.message);
-      if (e.lockedUntil) { setLockedUntil(e.lockedUntil); setDlAsk(false); }
-      setDlCode("");
+      keepPass("");
+      if (e.lockedUntil) { setLockedUntil(e.lockedUntil); setGate(null); setErr(e.message); }
+      else openGate((cc) => download(cc), c ? e.message : "");
     }
   };
 
   const reveal = async (row, col, copy, typed) => {
-    const fresh = code.current.v && Date.now() - code.current.at < CODE_MS;
-    const c = typed ?? (fresh ? code.current.v : "");
-    if (!c) { setAskFor({ row, col, copy }); setCodeIn(""); return; }
+    const pass = unlockPass();
+    const c = typed ?? "";
+    if (!c && !pass) { openGate((cc) => reveal(row, col, copy, cc)); return; }
     const k = `${row}:${col}`;
     try {
-      const j = await call("reveal", { table: table.id, row, col, code: c });
-      code.current = { v: c, at: Date.now() };
-      setAskFor(null);
+      const j = await call("reveal", { table: table.id, row, col, ...(c ? { code: c } : { unlock: pass }) });
+      keepPass(j.unlock);
+      setGate(null);
       setErr("");
       // The pencil: the field opens holding the current password, to change from.
       if (copy === "edit") { setEditing(k); setEditIn(j.secret); return; }
@@ -182,11 +187,9 @@ export default function Vault() {
       } else setShown((s) => ({ ...s, [k]: j.secret }));
       setTimeout(() => setShown((s) => { const n = { ...s }; delete n[k]; return n; }), copy ? 2000 : SHOW_MS);
     } catch (e) {
-      code.current = { v: "", at: 0 };
-      setErr(e.message);
-      if (e.lockedUntil) setLockedUntil(e.lockedUntil);
-      setAskFor(e.lockedUntil ? null : { row, col, copy });
-      setCodeIn("");
+      keepPass("");
+      if (e.lockedUntil) { setLockedUntil(e.lockedUntil); setGate(null); setErr(e.message); }
+      else openGate((cc) => reveal(row, col, copy, cc), c ? e.message : "");
     }
   };
 
@@ -265,8 +268,32 @@ export default function Vault() {
     </>
   );
 
+  const gatePopup = gate && (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
+      <div className="w-72 border border-black bg-white shadow-lg">
+        {bar("Vault code")}
+        <div className="space-y-1.5 px-2 py-2">
+          {gate.msg && <p className="text-[11px] font-bold text-[#C1440E]">{gate.msg}</p>}
+          <input
+            autoFocus
+            type="password"
+            value={codeIn}
+            onChange={(e) => setCodeIn(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && codeIn) gate.run(codeIn); }}
+            className="block h-[21px] w-full border border-neutral-400 px-1.5 text-[11px] outline-none focus:border-black"
+          />
+          <div className="flex justify-end gap-3">
+            <button onClick={() => setGate(null)} className="text-[11px] text-neutral-700 hover:text-neutral-900">Cancel</button>
+            <button disabled={!codeIn} onClick={() => gate.run(codeIn)} className="text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57] disabled:opacity-40">Unlock</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-3">
+      {gatePopup}
       {err && <p className="text-[11px] font-bold text-[#C1440E]">{err}</p>}
       {lockedUntil > Date.now() && <p className="text-[11px] font-bold text-[#C1440E]">Locked until {new Date(lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} after too many wrong vault codes.</p>}
 
@@ -327,11 +354,7 @@ export default function Vault() {
               <input value={q} onChange={(e) => setQ(e.target.value)} className="h-[13px] w-28 bg-transparent text-[11px] leading-none text-neutral-900 outline-none" />
             </span>
             {/* Download the whole table, passwords shown; asks the vault code first. */}
-            {dlAsk ? (
-              <input autoFocus type="password" value={dlCode} onChange={(e) => setDlCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") download(dlCode); if (e.key === "Escape") setDlAsk(false); }} onBlur={() => setDlAsk(false)} placeholder="Vault code" className="h-[15px] w-24 border border-black bg-[#FFE4B3] px-1 text-[11px] outline-none" />
-            ) : (
-              <button onClick={() => download()} title="Download the whole table (passwords shown)" className="text-neutral-900 hover:text-[#9c7c33]"><Download size={12} strokeWidth={2.5} /></button>
-            )}
+            <button onClick={() => download()} title="Download the whole table (passwords shown)" className="text-neutral-900 hover:text-[#9c7c33]"><Download size={12} strokeWidth={2.5} /></button>
             <label className="hidden cursor-pointer items-center gap-1 text-[11px] font-bold text-neutral-900 hover:text-[#9c7c33]">
               <Upload size={11} /> Import
               <input type="file" accept=".xlsx" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -360,18 +383,12 @@ export default function Vault() {
                   const border = ci ? "border-l border-black" : "";
                   if (!table.locked.includes(ci))
                     return <span key={ci} className={`min-w-0 px-1.5 py-[3px] ${border}`}><Cell value={r.cells[ci] || ""} onSave={(v) => saveCell(r, ci, v)} /></span>;
-                  const asking = askFor && askFor.row === r.id && askFor.col === ci;
                   return (
                     <span key={ci} className={`flex min-w-0 items-start gap-1 px-1.5 py-[3px] ${border}`}>
                       {editing === k ? (
                         <>
                           {/* Just type: Enter or clicking away saves, Esc leaves it as it was. */}
                           <input autoFocus value={editIn} onChange={(e) => setEditIn(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setEditIn(""); setEditing(null); } }} onBlur={() => (editIn ? saveLocked(r, ci) : setEditing(null))} className="block w-full min-w-0 bg-transparent text-[11px] leading-[15px] text-neutral-900 outline-none" />
-                        </>
-                      ) : asking ? (
-                        <>
-                          {/* The vault code: type it and press Enter. Clicking away closes it. */}
-                          <input autoFocus type="password" value={codeIn} onChange={(e) => setCodeIn(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") reveal(r.id, ci, askFor.copy, codeIn); if (e.key === "Escape") setAskFor(null); }} onBlur={() => setAskFor(null)} placeholder="Vault code" className="block w-full min-w-0 bg-transparent text-[11px] leading-[15px] outline-none" />
                         </>
                       ) : (
                         <>
