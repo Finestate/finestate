@@ -185,9 +185,20 @@ export default async function handler(req, res) {
       const t = doc.tables.find((x) => x.id === body.table);
       if (!t) return res.status(404).json({ error: "Table not found" });
       const r = { id: newId(), cells: t.headers.map(() => ""), enc: {} };
-      t.rows.push(r);
+      // Straight under the row whose plus was pressed, or at the foot.
+      const at = body.after ? t.rows.findIndex((x) => x.id === body.after) : -1;
+      if (at >= 0) t.rows.splice(at + 1, 0, r); else t.rows.push(r);
       await writeDoc(token, doc);
       return res.status(200).json({ row: { id: r.id, cells: r.cells, has: [] } });
+    }
+
+    // The bin: only the one row clicked is taken off the page. It stays saved, hidden.
+    if (job === "hiderow") {
+      const { r } = where(doc, body);
+      if (!r) return res.status(404).json({ error: "Row not found" });
+      r.hidden = true;
+      await writeDoc(token, doc);
+      return res.status(200).json({ ok: true });
     }
 
     // Shows one password: needs the vault code, counts wrong tries, and logs every reveal.

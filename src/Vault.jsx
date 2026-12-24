@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Eye, Copy, Search, Upload, X, Lock } from "lucide-react";
+import { Eye, Copy, Search, Upload, X, Lock, Plus, Trash2 } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { readXlsx } from "./vault/xlsx.js";
 
@@ -108,8 +108,23 @@ export default function Vault() {
       patchRow(row.id, (r) => ({ ...r, has: value ? [...new Set([...r.has, ci])] : r.has.filter((x) => x !== ci) }));
     } catch (e) { setErr(e.message); }
   };
-  const addRow = async () => {
-    try { const j = await call("addrow", { table: table.id }); setTables((ts) => ts.map((t) => (t.id === table.id ? { ...t, rows: [...t.rows, j.row] } : t))); } catch (e) { setErr(e.message); }
+  const addRow = async (after) => {
+    try {
+      const j = await call("addrow", { table: table.id, after });
+      setTables((ts) => ts.map((t) => {
+        if (t.id !== table.id) return t;
+        const rows = t.rows.slice();
+        const at = after ? rows.findIndex((x) => x.id === after) : -1;
+        if (at >= 0) rows.splice(at + 1, 0, j.row); else rows.push(j.row);
+        return { ...t, rows };
+      }));
+    } catch (e) { setErr(e.message); }
+  };
+  const binRow = async (row) => {
+    const name = row.cells.find((c) => String(c).trim()) || "this row";
+    if (!window.confirm(`Remove "${name}"? Only this one row is removed.`)) return;
+    setTables((ts) => ts.map((t) => (t.id === table.id ? { ...t, rows: t.rows.filter((x) => x.id !== row.id) } : t)));
+    try { await call("hiderow", { table: table.id, row: row.id }); } catch (e) { setErr(e.message); }
   };
 
   // Show or copy one locked cell. Needs the vault code; it is asked once and kept for five minutes.
@@ -188,7 +203,8 @@ export default function Vault() {
   const s = q.trim().toLowerCase();
   const rows = table ? table.rows.filter((r) => !s || r.cells.join(" ").toLowerCase().includes(s)) : [];
   // Every column the same width.
-  const cols = table ? `repeat(${Math.max(1, table.headers.length)}, minmax(0, 1fr))` : "1fr";
+  // Every column the same width, then the narrow editing column at the far right.
+  const cols = table ? `repeat(${Math.max(1, table.headers.length)}, minmax(0, 1fr)) 40px` : "1fr";
 
   return (
     <div className="space-y-3">
@@ -282,6 +298,7 @@ export default function Vault() {
                   {table.locked.includes(i) && <Lock size={10} className="mt-[2px] shrink-0" />}
                 </span>
               ))}
+              <span className="border-l border-black" />
             </div>
             {rows.map((r) => (
               <div key={r.id} className="grid border-b border-black last:border-b-0" style={{ gridTemplateColumns: cols }}>
@@ -320,9 +337,14 @@ export default function Vault() {
                     </span>
                   );
                 })}
+                {/* Editing column: a plus adds a row straight under this one, the bin removes this row. */}
+                <span className="flex items-start justify-center gap-1.5 border-l border-black pt-[5px]">
+                  <button onClick={() => addRow(r.id)} title="Add a row under this one" className="text-[#0f766e] hover:text-[#0c5e57]"><Plus size={11} strokeWidth={3} /></button>
+                  <button onClick={() => binRow(r)} title="Remove this row" className="text-neutral-900 hover:text-[#C1440E]"><Trash2 size={11} /></button>
+                </span>
               </div>
             ))}
-            <button onClick={addRow} className="flex h-[21px] w-full items-center border-t border-black px-2 text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57]">Add</button>
+            <button onClick={() => addRow()} className="flex h-[21px] w-full items-center border-t border-black px-2 text-[11px] font-bold text-[#0f766e] hover:text-[#0c5e57]">Add</button>
           </>
         )}
       </div>
