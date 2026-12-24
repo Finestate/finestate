@@ -1376,8 +1376,7 @@ export default function Planning() {
     // letter typed brings the brackets, and a change that would remove them is ignored.
     let code = raw;
     if (g === "errand") {
-      if (ERRAND_BRK.test(old || "")) { if (!ERRAND_BRK.test(code)) return false; }
-      else if (code) code = withBrk(code);
+      // Brackets are no longer forced: they can be typed or deleted freely.
     }
     savePoints(b, { ...pts, [g]: pts[g].map((p) => (p.id === id ? { ...p, code } : p)) });
     if (old && old !== code) {
@@ -1400,13 +1399,17 @@ export default function Planning() {
       patchBoard(b, { lines: bd.lines.map((l) => ({ ...l, codes: [...new Set(l.codes.flatMap((c) => (plain(c) ? keysFor(c) : [c])))] })) });
     }
   }, [planReady, boards.says]);
-  // Entries already in Errands+Reminders without brackets get them, once, after loading.
+  // Once per visit, after loading.
+  const bracketsCleared = useRef(false);
   useEffect(() => {
-    if (!planReady) return;
+    if (!planReady || bracketsCleared.current) return;
+    bracketsCleared.current = true;
     const list = boards.master?.points?.errand || [];
-    if (!list.some((p) => p.code && !ERRAND_BRK.test(p.code))) return;
+    // Empty brackets " ()" are taken off Reminders (filled ones stay), and the day lines follow.
+    const EMPTY = /\s*\(\s*\)\s*$/;
+    if (!list.some((p) => p.code && EMPTY.test(p.code))) return;
     const map = {};
-    const errand = list.map((p) => { if (!p.code || ERRAND_BRK.test(p.code)) return p; map[p.code] = withBrk(p.code); return { ...p, code: map[p.code] }; });
+    const errand = list.map((p) => { if (!p.code || !EMPTY.test(p.code)) return p; map[p.code] = p.code.replace(EMPTY, ""); return { ...p, code: map[p.code] }; });
     patchBoard("master", { points: { ...boards.master.points, errand }, lines: boards.master.lines.map((l) => ({ ...l, codes: l.codes.map((c) => map[c] || c) })) });
   }, [planReady, boards.master?.points?.errand]);
   // A point's sub list: plain lines under it, no tick boxes. They show on the day line
