@@ -233,7 +233,7 @@ export default function Vault({ backupRun } = {}) {
       });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(writeXlsx(sheets));
-      a.download = `Logins ${new Date().toISOString().slice(0, 10)}.xlsx`;
+      a.download = `Finestate logins ${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       // Backup all: each other site's logins as its own Excel file too.
