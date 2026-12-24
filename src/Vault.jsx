@@ -163,19 +163,23 @@ export default function Vault() {
     patchRow(row.id, (r) => ({ ...r, section: name }));
     try { await call("rename", { table: table.id, row: row.id, name }); } catch (e) { setErr(e.message); }
   };
+  // Our own Yes / Cancel popup, never the browser's.
+  const [sure, setSure] = useState(null); // { msg, done }
+  const askSure = (msg) => new Promise((done) => setSure({ msg, done }));
+  const answerSure = (yes) => { sure.done(yes); setSure(null); };
   const binFirst = async () => {
-    if (!window.confirm(`Remove the section heading "${table.first || "untitled"}"? Its rows stay.`)) return;
+    if (!(await askSure("Remove this section heading? Its rows stay."))) return;
     setTables((ts) => ts.map((t) => (t.id === table.id ? { ...t, first: null } : t)));
     try { await call("retitle", { table: table.id, hide: true }); } catch (e) { setErr(e.message); }
   };
   const binSection = async (row) => {
-    if (!window.confirm(`Remove the section heading "${row.section || "untitled"}"? Its rows stay and join the section above.`)) return;
+    if (!(await askSure("Remove this section heading? Its rows stay."))) return;
     setTables((ts) => ts.map((t) => (t.id === table.id ? { ...t, rows: t.rows.filter((x) => x.id !== row.id) } : t)));
     try { await call("hiderow", { table: table.id, row: row.id }); } catch (e) { setErr(e.message); }
   };
   const binRow = async (row) => {
     const name = row.cells.find((c) => String(c).trim()) || "this row";
-    if (!window.confirm(`Remove "${name}"? Only this one row is removed.`)) return;
+    if (!(await askSure("Are you sure? Only this row is removed."))) return;
     setTables((ts) => ts.map((t) => (t.id === table.id ? { ...t, rows: t.rows.filter((x) => x.id !== row.id) } : t)));
     try { await call("hiderow", { table: table.id, row: row.id }); } catch (e) { setErr(e.message); }
   };
@@ -349,6 +353,18 @@ export default function Vault() {
     </div>
   );
 
+  const surePopup = sure && (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
+      <div className="w-[380px] rounded-xl border border-[#C1440E] bg-white px-6 py-6 text-center shadow-xl">
+        <p className="text-[12px] text-neutral-900">{sure.msg}</p>
+        <div className="mt-4 flex justify-center gap-6 text-[12px] font-medium uppercase tracking-wide text-[#C1440E]">
+          <button autoFocus onClick={() => answerSure(true)} className="hover:opacity-70">Yes</button>
+          <button onClick={() => answerSure(false)} className="hover:opacity-70">Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+
   const gatePopup = gate && (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
       <div className="w-[380px] rounded-xl border border-[#C1440E] bg-white px-6 py-6 text-center shadow-xl">
@@ -372,6 +388,7 @@ export default function Vault() {
   return (
     <div className="space-y-3">
       {gatePopup}
+      {surePopup}
       {editPopup}
       {err && <p className="text-[11px] font-bold text-[#C1440E]">{err}</p>}
       {lockedUntil > Date.now() && <p className="text-[11px] font-bold text-[#C1440E]">Locked until {new Date(lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} after too many wrong vault codes.</p>}
