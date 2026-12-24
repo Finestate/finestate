@@ -171,7 +171,14 @@ export default function Vault() {
 
   const s = q.trim().toLowerCase();
   const rows = table ? table.rows.filter((r) => !s || r.cells.join(" ").toLowerCase().includes(s)) : [];
-  const cols = table ? `repeat(${Math.max(1, table.headers.length)}, minmax(0, 1fr))` : "1fr";
+  // Each column as wide as its text needs on average, so long notes get room and short ones stay slim.
+  const cols = table
+    ? table.headers.map((h, ci) => {
+        const lens = table.rows.map((r) => Math.min(80, String(r.cells[ci] || "").length)).filter(Boolean);
+        const avg = lens.length ? lens.reduce((x, y) => x + y, 0) / lens.length : 8;
+        return `minmax(0, ${Math.max(1, Math.min(5, Math.max(String(h).length, avg) / 10)).toFixed(2)}fr)`;
+      }).join(" ")
+    : "1fr";
 
   return (
     <div className="space-y-3">

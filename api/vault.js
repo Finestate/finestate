@@ -74,6 +74,36 @@ const view = (t) => ({
 });
 const clip = (v, n = 4000) => String(v ?? "").slice(0, n);
 const newId = () => "v" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
+// Tidies a sheet so it reads like the spreadsheet: the real headings row (the one holding
+// "Password") goes on top, title rows above it stay as rows, columns empty all the way down are
+// dropped, and the Password column is locked. Run on import, and once on tables saved before.
+const isPw = (h) => /^\s*pass\s*word\s*s?\s*$|^\s*pwd\s*$/i.test(String(h || ""));
+function tidy(key, t) {
+  const all = [t.headers, ...t.rows.map((r) => r.cells)];
+  const encs = [null, ...t.rows.map((r) => r.enc || {})];
+  let h = all.findIndex((r) => r.some(isPw));
+  if (h < 0) h = 0;
+  const width = Math.max(...all.map((r) => r.length));
+  const keep = Array.from({ length: width }, (_, ci) => ci).filter((ci) => all.some((r, ri) => String(r[ci] ?? "").trim() || (encs[ri] && encs[ri][ci])));
+  const lockedCols = keep.map((ci, ni) => (isPw(all[h][ci]) || t.locked.includes(ci) ? ni : -1)).filter((n) => n >= 0);
+  const out = [];
+  all.forEach((cells, ri) => {
+    if (ri === h) return;
+    const enc = {};
+    const plainCells = keep.map((ci, ni) => {
+      const v = String(cells[ci] ?? "");
+      const had = encs[ri] && encs[ri][ci];
+      if (lockedCols.includes(ni)) {
+        if (had) enc[ni] = had;
+        else if (v.trim() && !isPw(v)) enc[ni] = lock(key, v);
+        return isPw(v) ? v : "";
+      }
+      return v;
+    });
+    out.push({ id: ri ? t.rows[ri - 1].id : newId(), cells: plainCells, enc });
+  });
+  return { ...t, headers: keep.map((ci) => String(all[h][ci] ?? "")), locked: lockedCols, rows: out, tidy: 2 };
+}
 const where = (doc, b) => {
   const t = doc.tables.find((x) => x.id === b.table);
   const r = t?.rows.find((x) => x.id === b.row);
@@ -92,6 +122,7 @@ export default async function handler(req, res) {
     const doc = await readDoc(token);
 
     if (job === "list") {
+      if (doc.tables.some((x) => x.tidy !== 2)) { doc.tables = doc.tables.map((x) => (x.tidy === 2 ? x : tidy(key, x))); await writeDoc(token, doc); }
       const t = await readTries(doc);
       return res.status(200).json({ tables: doc.tables.map(view), hasCode: !!doc.code, lockedUntil: t.until > Date.now() ? t.until : 0, log: doc.log.slice(0, 50) });
     }
@@ -123,7 +154,7 @@ export default async function handler(req, res) {
           });
           return { id: newId(), cells: plainCells, enc };
         });
-        const t = { id: newId(), name, headers, locked, rows };
+        const t = tidy(key, { id: newId(), name, headers, locked, rows });
         doc.tables.push(t);
         added.push(rows.length);
       }
