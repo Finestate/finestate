@@ -210,10 +210,13 @@ export default function Vault({ backupRun } = {}) {
 
   // Show or copy one locked cell. Needs the vault code; it is asked once and kept for five minutes.
   // Download: the whole vault as an Excel file, passwords shown. Needs the vault code.
+  const dlBusy = useRef(false);
   const download = async (typed) => {
+    if (dlBusy.current) return;
     const pass = unlockPass();
     const c = typed ?? "";
     if (!c && !pass) { openGate((cc) => download(cc)); return; }
+    dlBusy.current = true;
     try {
       const j = await call("export", { ...(c ? { code: c } : { unlock: pass }), ...(backupRun ? { remote: true } : {}) });
       keepPass(j.unlock);
@@ -257,7 +260,7 @@ export default function Vault({ backupRun } = {}) {
       keepPass("");
       if (e.lockedUntil) { setLockedUntil(e.lockedUntil); setGate(null); setErr(e.message); }
       else openGate((cc) => download(cc), c ? e.message : "");
-    }
+    } finally { dlBusy.current = false; }
   };
 
   const reveal = async (row, col, copy, typed) => {
@@ -464,7 +467,7 @@ export default function Vault({ backupRun } = {}) {
   // Backup all: only the vault code popup shows (if needed), then the Excel file is saved.
   useEffect(() => {
     if (!backupRun || !tables) return;
-    const t = setTimeout(() => download(), 300);
+    const t = setTimeout(() => { if (backupRun.fired) return; backupRun.fired = true; download(); }, 300);
     return () => clearTimeout(t);
   }, [backupRun, !!tables]);
   if (backupRun) return <>{gatePopup}</>;

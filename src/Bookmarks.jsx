@@ -188,7 +188,7 @@ export default function Bookmarks({ backupRun } = {}) {
   // Backup all (the download icon at the top): once this page's data is in, save its backup.
   useEffect(() => {
     if (!backupRun || !(!!data)) return;
-    const t = setTimeout(() => { try { downloadBackup(); } finally { backupRun(); } }, 800);
+    const t = setTimeout(() => { if (backupRun.fired) return; backupRun.fired = true; try { downloadBackup(); } finally { backupRun(); } }, 800);
     return () => clearTimeout(t);
   }, [backupRun, !!data]);
 
