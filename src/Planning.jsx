@@ -837,9 +837,11 @@ export default function Planning() {
       .then(({ data }) => {
         const d = data?.data;
         // A column added later starts empty rather than undefined.
-        if (d) setCols({ errands: d.errands || [], hf: d.hf || [], notes: d.notes || "", scratch: d.scratch || "", control: d.control || "", quicks: d.quicks || [], temp: d.temp || "", toplines: Array.isArray(d.toplines) ? d.toplines : [{ id: newId(), text: "" }], todayNotes: d.todayNotes || {}, boxNotes: d.boxNotes || {}, titles: d.titles || {}, reds: d.reds || {} });
+        if (d) setCols({ errands: d.errands || [], hf: d.hf || [], notes: d.notes || "", scratch: d.scratch || "", control: d.control || "", quicks: d.quicks || [], temp: d.temp || "", toplines: Array.isArray(d.toplines) ? d.toplines : [{ id: newId(), text: "" }], todayNotes: d.todayNotes || {}, boxNotes: d.boxNotes || {}, titles: d.titles || {}, reds: d.reds || {}, todoMoved: !!d.todoMoved, todoBackup: Array.isArray(d.todoBackup) ? d.todoBackup : [] });
+        setColsReady(true);
       });
   }, []);
+  const [colsReady, setColsReady] = useState(false);
   const saveCols = (next) => {
     setCols(next);
     supabase.from("admin_docs").upsert({ id: TWOCOL_KEY, data: next, updated_at: new Date().toISOString() }).then(() => {});
@@ -1421,6 +1423,15 @@ export default function Planning() {
     saveSubs(b, g, it.id, subs);
     setEditing(row.id);
   };
+  // Once: every To do line moves to the end of Master's Reminders (same text, same steps in), and
+  // To do is set aside. A copy of the To do lines stays saved as todoBackup.
+  useEffect(() => {
+    if (!planReady || !colsReady || cols.todoMoved || !boards.master) return;
+    const moving = (cols.errands || []).filter((r) => String(r.text || "").trim());
+    const pts = boards.master.points;
+    savePoints("master", { ...pts, errand: [...(pts.errand || []), ...moving.map((r) => ({ id: newId(), code: r.text, ...(levelOf(r) ? { level: levelOf(r) } : {}) }))] });
+    saveCols({ ...cols, errands: [], todoBackup: cols.errands || [], todoMoved: true });
+  }, [planReady, colsReady, cols.todoMoved, !!boards.master]);
   const removePoint = (b, g, id) => {
     const pts = boards[b].points;
     const point = pts[g].find((p) => p.id === id);
@@ -2648,8 +2659,9 @@ export default function Planning() {
       {/* On trial: the three lists sit in the same row as meetings and the long list, five across. */}
       <div className="contents">
         {/* General list and HF list, each in its own framed column, side by side. */}
-        {TWOCOLS.map(([k, label], ki) => { const hidden = hiddenRows(cols[k]); return (
-          <div key={k} className={`order-4 col-start-3 ${ki ? "row-start-3" : "row-start-2"} ${isRed(`two-${k}`) ? "ink-red" : ""} ${ki ? "self-start" : "self-stretch"} relative flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
+        {/* To do (the first) is set aside: its lines moved into Reminders. HF list sits under Reminders. */}
+        {TWOCOLS.filter(([k]) => k !== "errands").map(([k, label]) => { const ki = 1; const hidden = hiddenRows(cols[k]); return (
+          <div key={k} className={`order-4 col-start-3 row-start-2 ${isRed(`two-${k}`) ? "ink-red" : ""} ${ki ? "self-start" : "self-stretch"} relative flex min-w-0 flex-col border-[3px] border-[#C1440E] p-1.5`}>
             <p className="mb-1 flex items-center pl-[2px] text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900">
               {colTitle(`two-${k}`, label)}
               {inkToggle(`two-${k}`, true)}
