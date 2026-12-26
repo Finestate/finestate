@@ -187,7 +187,7 @@ const GOLD_BOX = {
   background: `${GOLD_LINE} top / 100% 1px no-repeat, ${GOLD_LINE} bottom / 100% 1px no-repeat, ${GOLD_LINE} left / 1px 100% no-repeat, ${GOLD_LINE} right / 1px 100% no-repeat, #FFF3D6`,
 };
 // The fixed boxes in Master's notes, top to bottom.
-const NOTE_BOXES = [["temp", "Temp reordering"], ["master", "Master"], ["silx", "Silx"], ["says", "Says"], ["servefast", "Servefast"], ["fin", "Finestate"]];
+const NOTE_BOXES = [["temp", "Temp regrouping"], ["master", "Master"], ["silx", "Silx"], ["says", "Says"], ["servefast", "Servefast"], ["fin", "Finestate"]];
 const TWOCOLS = [["errands", "General list"], ["hf", "HF list"]];
 const PERSONAL_ID = "personal-order";
 // A tick lives on one day line. Older saves ticked the list itself, and those count
