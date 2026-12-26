@@ -39,6 +39,8 @@ const newId = () => "h" + Date.now().toString(36) + "-" + (_idc++);
 
 const head = "text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900";
 
+const HOME_TITLE = "Home (and when on road a variation of this)";
+
 export default function HW({ backupRun } = {}) {
   const [err, setErr] = useState("");
   // The new table: its entries, each a title that opens onto notes. Kept in Supabase.
@@ -967,8 +969,8 @@ export default function HW({ backupRun } = {}) {
                         right. (A second, amber set was tried and set aside; its text stays saved.) */}
                     {/* The day's lines: each a label (Meal, Extra, or anything you type) and what
                         it is; lines can be added under the frame and binned. */}
-                    {/* Two tables a day: Home on top, Dubai under it, each with its own title bar and Add. */}
-                    {(day === "considerations" ? [["consider", undefined, null]] : day === "fri" ? [[day, group, null]] : OWN_DAYS.includes(day) ? [[day, group, "Home"], [`${day}@dubai`, undefined, "Dubai"]] : [["mon", "weekdays", "Home"], ["mon@dubai", undefined, "Dubai"]]).map(([dk, gp, title], ti) => (
+                    {/* One table a day. The Dubai tables are hidden, their lines stay saved. */}
+                    {(day === "considerations" ? [["consider", undefined, null]] : day === "fri" ? [[day, group, null]] : OWN_DAYS.includes(day) ? [[day, group, HOME_TITLE]] : [["mon", "weekdays", HOME_TITLE]]).map(([dk, gp, title], ti) => (
                     <div key={dk} className={ti ? "mt-3" : ""}>
                     <div className="border border-neutral-400">
                       {/* Considerations is one table with no title bar, and no Dubai. */}
