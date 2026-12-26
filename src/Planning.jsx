@@ -186,8 +186,8 @@ const GOLD_LINE = "linear-gradient(#C9A24A,#C9A24A)";
 const GOLD_BOX = {
   background: `${GOLD_LINE} top / 100% 1px no-repeat, ${GOLD_LINE} bottom / 100% 1px no-repeat, ${GOLD_LINE} left / 1px 100% no-repeat, ${GOLD_LINE} right / 1px 100% no-repeat, #FFF3D6`,
 };
-// The five fixed boxes in Master's notes, top to bottom.
-const NOTE_BOXES = [["master", "Master"], ["silx", "Silx"], ["says", "Says"], ["servefast", "Servefast"], ["fin", "Finestate"]];
+// The fixed boxes in Master's notes, top to bottom.
+const NOTE_BOXES = [["temp", "Temp reordering"], ["master", "Master"], ["silx", "Silx"], ["says", "Says"], ["servefast", "Servefast"], ["fin", "Finestate"]];
 const TWOCOLS = [["errands", "General list"], ["hf", "HF list"]];
 const PERSONAL_ID = "personal-order";
 // A tick lives on one day line. Older saves ticked the list itself, and those count
@@ -2799,7 +2799,7 @@ export default function Planning({ backupRun } = {}) {
                       onMouseDown={(e) => { if (!e.target.closest("[contenteditable]")) { e.preventDefault(); focusEnd(noteRefs.current[`bx-${bk}`]); } }}
                       className="min-w-0 cursor-text border-[1.5px] border-[#B01E2F] px-1 py-[2px]"
                     >
-                      <p className="ink-text text-[11px] font-bold leading-[15px] text-neutral-900">{name}:</p>
+                      <p className="ink-text text-[11px] font-bold uppercase leading-[15px] text-neutral-900">{name}:</p>
                       <RichLine
                         plainBack
                         html={boxNote(bk)}
