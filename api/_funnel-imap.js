@@ -9,13 +9,14 @@ import { get, set } from "./_kv.js";
 // expects for the industry over the next five years, found by Claude with a web search and
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
-const KEY = "fs:imap:v12";
+const KEY = "fs:imap:v13";
 const OUT_KEY = (name) => `fs:outlook:v6:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
 // Several ETFs per industry; the best ten-year performer is the one shown.
 // Growth industries only: no slow, old-economy sectors, nothing speculative, nothing crypto.
 export const INDUSTRIES = [
+  ["3D printing", ["PRNT"]],
   ["Artificial intelligence", ["AIQ", "BOTZ"]],
   ["Autonomous and EV", ["DRIV", "IDRV", "KARS"]],
   ["Biotech", ["IBB", "XBI", "FBT"]],
@@ -29,6 +30,7 @@ export const INDUSTRIES = [
   ["Electrification", ["VOLT", "ELFY", "POW"]],
   ["Fintech and payments", ["IPAY", "FINX", "ARKF"]],
   ["Generative AI", ["CHAT"]],
+  ["Genomics and gene editing", ["ARKG", "GNOM", "IDNA"]],
   ["Internet", ["FDN", "PNQI"]],
   ["Lithium and batteries", ["LIT", "BATT"]],
   ["Medical devices", ["IHI", "XHE"]],

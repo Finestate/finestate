@@ -271,6 +271,7 @@ const WATCH_KEY = "finestate.funnel.watch";
 const readWatch = () => { try { const v = JSON.parse(localStorage.getItem(WATCH_KEY)); if (Array.isArray(v)) return new Set(v); } catch {} return new Set(["Autonomous and EV"]); };
 // A short line on what each industry is and what drives it.
 const DETAILS = {
+  "3D printing": "Printers and software that build parts layer by layer for factories and medicine",
   "Artificial intelligence": "Companies building and selling AI, from models to the software that uses them",
   "Autonomous and EV": "Electric cars, self-driving tech and the parts and software behind them",
   "Biotech": "Drug developers using biology and genetics for new treatments",
@@ -284,6 +285,7 @@ const DETAILS = {
   "Electrification": "Cables, motors, switchgear and power equipment as everything moves to electricity",
   "Fintech and payments": "Digital payments, card networks and online financial services",
   "Generative AI": "Firms behind chatbots and AI that writes, draws and codes",
+  "Genomics and gene editing": "Reading and editing DNA to find and cure diseases",
   "Infrastructure": "Roads, bridges, construction and the materials behind them",
   "Internet": "Big online platforms: search, social media, streaming and marketplaces",
   "Lithium and batteries": "Lithium miners and battery makers for cars and power storage",
