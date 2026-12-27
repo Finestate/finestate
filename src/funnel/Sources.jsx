@@ -68,12 +68,18 @@ export default function Sources({ extra = [], onAdd, onClose }) {
             Loading…
           </div>
         ) : (
-          builtIn.map((feed) => (
-            <div key={feed.url} className="flex items-baseline gap-2 py-1.5 sm:py-[2px] text-[14px] sm:text-[12px]" style={{ color: INK }}>
+          builtIn.map((feed, i) => (
+            <React.Fragment key={feed.url}>
+            {/* A line across both columns before the Google News feeds. */}
+            {feed.source.startsWith("Google News – ") && !builtIn[i - 1]?.source.startsWith("Google News – ") && (
+              <div className="col-span-full my-1.5" style={{ borderTop: `1px solid ${FRAME}` }} />
+            )}
+            <div className="flex items-baseline gap-2 py-1.5 sm:py-[2px] text-[14px] sm:text-[12px]" style={{ color: INK }}>
               <span className="truncate flex-1" title={feed.url}>
                 {feed.source}
               </span>
             </div>
+            </React.Fragment>
           ))
         )}
       </div>
