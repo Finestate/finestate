@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
+// The feed list ships with the page itself, so the Sources tab shows at once.
+import { FEEDS } from "../api/_feeds.js";
 import { CandlestickChart, Globe, Lightbulb, RotateCw, Rss } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
@@ -195,12 +197,9 @@ export default function Funnel() {
 // Every feed in three groups: the news sources, the Google News searches, and any added here.
 // Nothing is removed from this list.
 function SourcesPane({ extra, onAdd }) {
-  const [builtIn, setBuiltIn] = useState(null);
+  const builtIn = FEEDS;
   const [draft, setDraft] = useState("");
   const [flag, setFlag] = useState("");
-  useEffect(() => {
-    ask("sources").then((d) => setBuiltIn(d.sources || [])).catch(() => setBuiltIn([]));
-  }, []);
   const byName = (a, b) => a.source.localeCompare(b.source, undefined, { sensitivity: "base" });
   const news = (builtIn || []).filter((f) => !f.source.startsWith(GN)).sort(byName);
   // A Google News search added here shows by its words, in the Google News group.
