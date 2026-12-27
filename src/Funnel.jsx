@@ -298,19 +298,20 @@ function IndustryMap() {
   const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
   return (
     <div>
-      {/* Each group: its bar, then the column headings repeated under it, then its industries,
-          fastest growing first. The refresh icon sits on the first bar. */}
+      {/* The title bar on top, with the refresh icon. Then each group: its bar, the column
+          headings repeated under it, then its industries, fastest growing first. */}
+      <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]" style={{ backgroundColor: BAR_BG }}>
+        Industry map
+        <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="ml-auto disabled:opacity-40" style={{ color: ORANGE }}>
+          <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
+        </button>
+      </div>
       {MAP_GROUPS.map(([gname, names]) => ({ gname, rows: rows.filter((r) => names.includes(r.name)) })).filter((g) => g.rows.length).map((x, p) => (
         <div key={x.gname}>
-          <div className={`flex h-[22px] items-center border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] ${p === 0 ? "border-b" : "-mt-px border-y"}`} style={{ backgroundColor: BAR_BG }}>
+          <div className={`flex h-[22px] items-center border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] ${p === 0 ? "border-b" : "-mt-px border-y"}`} style={{ backgroundColor: "#FFF4DE" }}>
             {x.gname}
-            {p === 0 && (
-              <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="ml-auto disabled:opacity-40" style={{ color: ORANGE }}>
-                <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
-              </button>
-            )}
           </div>
-          <div className="flex h-[21px] border-b border-black" style={{ backgroundColor: "#FFF4DE" }}>
+          <div className="flex h-[21px] border-b border-black bg-white">
             <span className="flex w-[220px] shrink-0 items-center gap-1 border-r border-black">
               <span className={head}>Industry</span>
             </span>
