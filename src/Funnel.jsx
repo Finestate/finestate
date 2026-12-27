@@ -397,11 +397,20 @@ function IndustryMap() {
       {about && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
-            <p>
-              Only the very top: industries whose best ETF beat the S&amp;P 500 over ten years and whose stocks are expected to grow 12% a year or more. Newer industries with no ten-year record need 15% or more expected.
-              PAST 10 YR ETF and PAST 5 YR ETF are the real average yearly returns of the reference ETF, dividends included. FUTURE 5 YR STOCKS and FUTURE 10 YR STOCKS are estimates for the industry as a whole, not the ETF: expected average yearly stock growth, based on published forecasts and outlooks. Hover to see what each rests on.
-              A dash means the ETF is younger than that period; hover for its age.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
-            </p>
+            {/* The criteria, plainly. */}
+            <p className="font-bold">How an industry gets on this list</p>
+            <ul className="mt-1 list-disc pl-4">
+              <li>It is a growth industry (slow, old-economy sectors and anything crypto are left out).</li>
+              <li>Its best ETF beat the S&amp;P 500 over the past 10 years.</li>
+              <li>Its stocks are expected to grow 12% a year or more.</li>
+              <li>An industry too new for a 10-year record must be expected to grow 15% a year or more.</li>
+            </ul>
+            <p className="mt-2 font-bold">The columns</p>
+            <ul className="mt-1 list-disc pl-4">
+              <li>PAST: real yearly returns of the ETF, dividends included, from Yahoo Finance. A dash means the ETF is younger than that.</li>
+              <li>FUTURE: estimated yearly stock growth for the whole industry, from published forecasts. Hover for what it rests on.</li>
+            </ul>
+            <p className="mt-2 text-neutral-500">Checked every day, so industries come and go by themselves.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}</p>
           </div>
         </div>
       )}
