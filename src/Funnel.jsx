@@ -254,7 +254,7 @@ const MAP_COPY = "finestate.funnel.map.v12";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const outBusy = new Set();
-const BIG_GROWTH = 12;
+const BIG_GROWTH = 10;
 // A short line on what each industry is and what drives it.
 const DETAILS = {
   "Artificial intelligence": "Companies building and selling AI, from models to the software that uses them",
@@ -338,8 +338,9 @@ function IndustryMap() {
     // industry whose ETF is too young for a ten-year record needs 15%+ expected.
     .filter((r) => {
       const ahead = Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0);
-      if (!spy || !out[r.name]) return !spy || key(r) > spy.y10;
-      return r.years >= 9.5 ? key(r) > spy.y10 && ahead >= BIG_GROWTH : ahead >= 15;
+      // No estimate yet (or none found): judged on its past alone, so the table is never empty.
+      if (!spy || !ahead) return !spy || key(r) > spy.y10;
+      return r.years >= 9.5 ? key(r) > spy.y10 && ahead >= BIG_GROWTH : ahead >= 12;
     })
     .sort((a, b) => key(b) - key(a));
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
@@ -402,8 +403,8 @@ function IndustryMap() {
             <ul className="mt-1 list-disc pl-4">
               <li>It is a growth industry (slow, old-economy sectors and anything crypto are left out).</li>
               <li>Its best ETF beat the S&amp;P 500 over the past 10 years.</li>
-              <li>Its stocks are expected to grow 12% a year or more.</li>
-              <li>An industry too new for a 10-year record must be expected to grow 15% a year or more.</li>
+              <li>Its stocks are expected to grow 10% a year or more.</li>
+              <li>An industry too new for a 10-year record must be expected to grow 12% a year or more.</li>
             </ul>
             <p className="mt-2 font-bold">The columns</p>
             <ul className="mt-1 list-disc pl-4">
