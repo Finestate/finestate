@@ -145,7 +145,7 @@ export function FunnelReader() {
 // The Funnel, rebuilt one step at a time. A row of mini tabs across the top, the open one fills
 // the page. Step one: Sources, every feed the Funnel reads.
 const TAB_KEY = "finestate.funnel.tab";
-const TABS = [{ id: "map", name: "Industry map", Icon: Globe }, { id: "sources", name: "Sources", Icon: Rss }];
+const TABS = [{ id: "sources", name: "Sources", Icon: Rss }, { id: "map", name: "Map", Icon: Globe }];
 const GN = "Google News – ";
 
 export default function Funnel() {
@@ -300,7 +300,7 @@ function IndustryMap() {
       {/* The title bar on top, with the refresh icon. Then each group: its bar, the column
           headings repeated under it, then its industries, fastest growing first. */}
       <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>
-        Industry map
+        Hypergrowth industries
         <button onClick={() => setAbout(true)} title="What this is" className="ml-auto mr-2 text-neutral-500 hover:text-amber-500">
           <Lightbulb size={12} strokeWidth={2.25} />
         </button>
