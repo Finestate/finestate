@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
 // The feed list ships with the page itself, so the Sources tab shows at once.
 import { FEEDS } from "../api/_feeds.js";
-import { CandlestickChart, Globe, Lightbulb, RotateCw, Rss } from "lucide-react";
+import { CandlestickChart, Lightbulb, RotateCw, Rss, TrendingUp } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
 import { sinceLabel } from "./funnel/since.js";
@@ -145,7 +145,7 @@ export function FunnelReader() {
 // The Funnel, rebuilt one step at a time. A row of mini tabs across the top, the open one fills
 // the page. Step one: Sources, every feed the Funnel reads.
 const TAB_KEY = "finestate.funnel.tab";
-const TABS = [{ id: "sources", name: "Sources", Icon: Rss }, { id: "map", name: "Map", Icon: Globe }];
+const TABS = [{ id: "sources", name: "Sources", Icon: Rss }, { id: "map", name: "Industry returns", Icon: TrendingUp }];
 const GN = "Google News – ";
 
 export default function Funnel() {
@@ -178,7 +178,7 @@ export default function Funnel() {
           <button
             key={id}
             onClick={() => setTab(id)}
-            className="flex h-[21px] w-[130px] items-center justify-center gap-1 border border-black px-2 text-[11px] font-bold uppercase leading-[15px]"
+            className="flex h-[21px] w-[150px] items-center justify-center gap-1 border border-black px-2 text-[11px] font-bold uppercase leading-[15px]"
             style={{ backgroundColor: tab === id ? BAR_BG : "#fff" }}
           >
             <Icon size={11} strokeWidth={2.5} style={{ color: ORANGE }} />
@@ -332,7 +332,7 @@ function IndustryMap() {
   return (
     <div>
       <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>
-        Growth industries
+        Industry returns
         <button onClick={() => setAbout(true)} title="What this is" className="ml-auto mr-2 text-neutral-500 hover:text-amber-500">
           <Lightbulb size={12} strokeWidth={2.25} />
         </button>
