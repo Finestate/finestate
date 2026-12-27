@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
 // The feed list ships with the page itself, so the Sources tab shows at once.
 import { FEEDS } from "../api/_feeds.js";
-import { Brain, CandlestickChart, Crosshair, Lightbulb, RotateCw, Rss, TrendingUp } from "lucide-react";
+import { Brain, CandlestickChart, Crosshair, Eye, Lightbulb, RotateCw, Rss, TrendingUp } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
 import { sinceLabel } from "./funnel/since.js";
@@ -266,6 +266,8 @@ let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) ||
 let mapFetched = false;
 const outBusy = new Set();
 const BIG_GROWTH = 12;
+// Industries kept in view even when they do not qualify, marked with an eye.
+const WATCH = new Set(["Autonomous and EV"]);
 // A short line on what each industry is and what drives it.
 const DETAILS = {
   "Artificial intelligence": "Companies building and selling AI, from models to the software that uses them",
@@ -347,7 +349,7 @@ function IndustryMap() {
     .filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name))
     // Every industry that beat the S&P 500 in the past (long run or last 3 years), plus any whose stocks are expected to grow 12%+.
     // Future-only rows join once all estimates are in, so the list settles once instead of jumping.
-    .filter((r) => !spy || key(r) > spy.y10 || (r.y3 != null && spy.y3 != null && r.y3 > spy.y3) || (!outN && Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH))
+    .filter((r) => !spy || WATCH.has(r.name) || key(r) > spy.y10 || (r.y3 != null && spy.y3 != null && r.y3 > spy.y3) || (!outN && Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH))
     .sort((a, b) => key(b) - key(a));
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
   const cols = "220px 110px 110px 110px 110px 140px 140px minmax(0,1fr)";
@@ -355,7 +357,7 @@ function IndustryMap() {
     const o = out[r.name];
     return (
       <div key={r.name} className="grid h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]" style={{ gridTemplateColumns: cols, backgroundColor: bench ? "#F3F3F3" : undefined }}>
-        <span className={`flex min-w-0 items-center border-r border-black px-1.5 ${bench ? "font-bold" : ""}`}><span className="truncate">{r.name}</span></span>
+        <span className={`flex min-w-0 items-center border-r border-black px-1.5 ${bench ? "font-bold" : ""}`}><span className="truncate">{r.name}</span>{WATCH.has(r.name) && <Eye size={11} strokeWidth={2.5} className="ml-1 shrink-0" style={{ color: ORANGE }} />}</span>
         <span className="flex items-center border-r border-black px-1.5">{r.etf}</span>
         {/* A figure only where the ETF is old enough for the column; younger ones show a dash, their age on hover. */}
         <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `ETF only ${r.years} years old: ${pct(r.y10)} a year since it started` : ""}>{r.years < 9.5 ? "–" : pct(r.y10)}</span>
@@ -410,6 +412,7 @@ function IndustryMap() {
             <ul className="list-disc space-y-1.5 pl-4 marker:text-[#C1440E]">
               <li>Growth industries only. Slow sectors and anything crypto are left out.</li>
               <li>An industry shows if its ETF beat the S&amp;P 500 over 10 years (5 if younger), or over the last 3 years, or its stocks are expected to grow 12%+ a year.</li>
+              <li>An eye marks an industry kept in view to watch, even when it does not qualify.</li>
               <li>Past columns are the ETF's real yearly returns, dividends included, from Yahoo Finance. A dash means the ETF is too young.</li>
               <li>Future columns are estimated yearly stock growth for the whole industry. Hover for the basis.</li>
               <li>Prices are re-read every day and estimates every 60 days, so industries join or drop off by themselves.</li>
