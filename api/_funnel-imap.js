@@ -133,7 +133,13 @@ async function buildOutlook(names) {
   const got = lastJson(msg.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
   const rows = Array.isArray(got?.rows) ? got.rows.filter((r) => r && r.name) : [];
   if (!rows.length) throw new Error("No outlook came back");
-  return rows.map((r) => ({ ...r, at: Date.now() }));
+  // The name may come back with its ETFs in brackets or a little changed: match it to the
+  // name asked for, or failing that take them in the order asked.
+  return rows.map((r, i) => {
+    const said = String(r.name).toLowerCase();
+    const name = names.find((n) => said.startsWith(n.toLowerCase())) || names.find((n) => said.includes(n.toLowerCase())) || names[i];
+    return { ...r, name, at: Date.now() };
+  }).filter((r) => r.name);
 }
 
 const NAMES = INDUSTRIES.map(([n]) => n);
