@@ -250,11 +250,11 @@ function SourcesPane({ extra, onAdd }) {
 // over ten years (and five), dividends included. Only those beating the S&P 500, plus any a
 // published forecast expects to grow 15% a year or more. The server reads Yahoo Finance
 // (kept a day) and the forecasts (kept 60 days). A copy here shows the table at once.
-const MAP_COPY = "finestate.funnel.map.v11";
+const MAP_COPY = "finestate.funnel.map.v12";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const outBusy = new Set();
-const BIG_GROWTH = 15;
+const BIG_GROWTH = 12;
 const OUT_DAYS = 60;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
@@ -359,7 +359,7 @@ function IndustryMap() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
             <p>
-              Industries whose best ETF beat the S&amp;P 500 over ten years, plus any expected to grow earnings or returns 15% a year or more.
+              Industries whose best ETF beat the S&amp;P 500 over ten years, plus any whose stocks are expected to grow 12% a year or more, placed above or below the S&amp;P 500 by their past return.
               PAST 10 YR ETF and PAST 5 YR ETF are the real average yearly returns of the reference ETF, dividends included. FUTURE 5 YR STOCKS and FUTURE 10 YR STOCKS are estimates for the industry as a whole, not the ETF: expected average yearly stock growth, based on published forecasts and outlooks. Hover to see what each rests on.
               A * means less than ten years of prices.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>

@@ -9,7 +9,7 @@ import { get, set } from "./_kv.js";
 // expects for the industry over the next five years, found by Claude with a web search and
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
-const KEY = "fs:imap:v9";
+const KEY = "fs:imap:v10";
 const OUT_KEY = (name) => `fs:outlook:v6:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
@@ -22,16 +22,21 @@ export const INDUSTRIES = [
   ["Cloud computing", ["SKYY", "CLOU", "WCLD"]],
   ["Clean energy", ["ICLN", "QCLN", "PBW"]],
   ["Cybersecurity", ["CIBR", "HACK", "BUG"]],
-  ["Data centres", ["SRVR"]],
+  ["Data centres", ["DTCR", "SRVR"]],
   ["Defence and aerospace", ["PPA", "ITA", "XAR"]],
+  ["Defence tech", ["SHLD"]],
   ["E-commerce", ["IBUY", "ONLN"]],
+  ["Electrification", ["VOLT", "ELFY", "POW"]],
   ["Fintech and payments", ["IPAY", "FINX", "ARKF"]],
+  ["Generative AI", ["CHAT"]],
   ["Infrastructure", ["PAVE", "IGF"]],
   ["Internet", ["FDN", "PNQI"]],
   ["Lithium and batteries", ["LIT", "BATT"]],
   ["Medical devices", ["IHI", "XHE"]],
   ["Nuclear and uranium", ["URA", "NLR", "URNM"]],
+  ["Nuclear new build", ["NUKZ"]],
   ["Power grid", ["GRID"]],
+  ["Reshoring and US industry", ["AIRR"]],
   ["Robotics and automation", ["ROBO", "ARKQ", "BOTZ"]],
   ["Semiconductors", ["SMH", "SOXX", "PSI", "XSD"]],
   ["Software", ["IGV", "XSW"]],
@@ -61,12 +66,12 @@ async function history(ticker) {
   return { y10: all.pct, years: all.yrs, y5: five ? five.pct : null };
 }
 
-// The best ETF of an industry: the highest return among those with at least eight years of
+// The best ETF of an industry: the highest return among those with at least five years of
 // prices; only if none has them, the best of the rest.
 async function best(name, tickers) {
   const got = (await Promise.all(tickers.map(async (t) => { try { const h = await history(t); return h ? { etf: t, ...h } : null; } catch { return null; } }))).filter(Boolean);
   if (!got.length) return null;
-  const full = got.filter((g) => g.years >= 8);
+  const full = got.filter((g) => g.years >= 5);
   const pick = (full.length ? full : got).sort((a, b) => b.y10 - a.y10)[0];
   return { name, ...pick };
 }
