@@ -371,7 +371,7 @@ function IndustryMap() {
   return (
     <div>
       <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>
-        Industry returns
+        Industry returns{rows.length > 0 && data?.at ? ` (${rows.length} industries showing as of ${dayOf(data.at)})` : ""}
         <button onClick={() => setAbout(true)} title="What this is" className="ml-auto mr-2 text-neutral-500 hover:text-amber-500">
           <Lightbulb size={12} strokeWidth={2.25} />
         </button>
