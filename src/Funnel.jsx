@@ -265,7 +265,7 @@ const MAP_COPY = "finestate.funnel.map.v12";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const outBusy = new Set();
-const BIG_GROWTH = 10;
+const BIG_GROWTH = 12;
 // A short line on what each industry is and what drives it.
 const DETAILS = {
   "Artificial intelligence": "Companies building and selling AI, from models to the software that uses them",
@@ -345,14 +345,8 @@ function IndustryMap() {
   const out = data?.outlook || {};
   const rows = (data?.rows || [])
     .filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name))
-    // Only the very top: beat the S&P 500 in the past AND expected to grow 12%+ a year; an
-    // industry whose ETF is too young for a ten-year record needs 15%+ expected.
-    .filter((r) => {
-      const ahead = Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0);
-      // No estimate yet (or none found): judged on its past alone, so the table is never empty.
-      if (!spy || !ahead) return !spy || key(r) > spy.y10;
-      return r.years >= 9.5 ? key(r) > spy.y10 && ahead >= BIG_GROWTH : ahead >= 12;
-    })
+    // Every industry that beat the S&P 500 in the past, plus any whose stocks are expected to grow 12%+.
+    .filter((r) => !spy || key(r) > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
     .sort((a, b) => key(b) - key(a));
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
   const cols = "220px 110px 110px 110px 140px 140px minmax(0,1fr)";
@@ -413,9 +407,8 @@ function IndustryMap() {
             <p className="font-bold">How an industry gets on this list</p>
             <ul className="mt-1 list-disc pl-4">
               <li>It is a growth industry (slow, old-economy sectors and anything crypto are left out).</li>
-              <li>Its best ETF beat the S&amp;P 500 over the past 10 years.</li>
-              <li>Its stocks are expected to grow 10% a year or more.</li>
-              <li>An industry too new for a 10-year record must be expected to grow 12% a year or more.</li>
+              <li>Its best ETF beat the S&amp;P 500 in the past (10 years, or 5 if the ETF is younger), OR</li>
+              <li>Its stocks are expected to grow 12% a year or more.</li>
             </ul>
             <p className="mt-2 font-bold">The columns</p>
             <ul className="mt-1 list-disc pl-4">
