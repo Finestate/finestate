@@ -253,6 +253,7 @@ function SourcesPane({ extra, onAdd }) {
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 let mapHeld = null; // the parts, kept for this tab so switching tabs does not ask again
 const mapBusy = new Set();
+const MAP_GROUPS = ["Tech", "Industrial and security", "Energy and resources", "Health, money and building"];
 const STOCK_INK = { Strong: "#15803d", Moderate: "#9C7C33", Weak: "#B01E2F" };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
@@ -297,9 +298,15 @@ function IndustryMap() {
           <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
         </button>
       </div>
-      {rows.map((r) => (
-        <div key={r.name} className="flex h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]">
-          <span className="flex w-[220px] shrink-0 items-center border-r border-black px-1.5"><span className="truncate">{r.name}</span></span>
+      {/* One sub header per group, fastest growing first within it. */}
+      {(parts || []).map((x, p) => x?.rows?.length > 0 && (
+        <div key={p}>
+          <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]" style={{ backgroundColor: BAR_BG }}>{MAP_GROUPS[p]}</div>
+          {x.rows.slice().sort((a, b) => growthNum(b.growth) - growthNum(a.growth)).map((r) => (
+            <div key={r.name} className="flex h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]">
+              <span className="flex w-[220px] shrink-0 items-center border-r border-black px-1.5"><span className="truncate">{r.name}</span></span>
+            </div>
+          ))}
         </div>
       ))}
       {(busy.size > 0 || err || !rows.length) && (
