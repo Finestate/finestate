@@ -8,16 +8,16 @@ import { get, set, ready } from "./_kv.js";
 
 const MODEL = "claude-sonnet-5-5";
 const WEEK = 7 * 24 * 3600;
-const KEY = (part) => `fs:imap:v1:${part}`;
+const KEY = (part) => `fs:imap:v2:${part}`;
 
 export const PARTS = [
-  ["AI and data centres", "Semiconductors", "Cloud and software", "Cybersecurity", "Telecom and networks"],
-  ["Defence and aerospace", "Space", "Robotics and automation", "Electric vehicles and batteries", "Shipping and logistics"],
-  ["Solar and wind", "Power grids and utilities", "Nuclear power", "Oil and gas", "Mining and critical metals"],
-  ["Pharma and biotech", "Medical devices", "Fintech and payments", "E-commerce and platforms", "Infrastructure and construction"],
+  ["AI models and agents", "AI chips", "AI data centres", "Quantum computing", "Photonics and optical networking"],
+  ["AI cybersecurity", "Stablecoins and digital assets", "Humanoid robots", "Robotaxis and autonomous driving", "eVTOL air taxis"],
+  ["Drones and defence tech", "Space launch and satellites", "Battery storage", "Small modular reactors", "AI power and grid equipment"],
+  ["Rare earths and critical minerals", "Obesity drugs", "Gene and cell therapy", "AI drug discovery", "Brain-computer interfaces"],
 ];
 
-const SYSTEM = `You keep an investor's map of global industries up to date.
+const SYSTEM = `You keep an investor's map of potential hypergrowth industries up to date.
 For each industry you are given, search the web for the latest market-size and
 growth estimates, then give back:
 

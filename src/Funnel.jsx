@@ -253,16 +253,17 @@ function SourcesPane({ extra, onAdd }) {
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 // A copy is kept in this browser so a refresh shows the list at once; the server copy is
 // always fetched behind it and is the one that counts.
-const MAP_COPY = "finestate.funnel.imap";
+const MAP_COPY = "finestate.funnel.imap.v2";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const mapBusy = new Set();
 // How the industries are grouped on screen (separate from the four parts they are built in).
 const MAP_GROUPS = [
-  ["Tech", ["AI and data centres", "Semiconductors", "Cloud and software", "Cybersecurity", "Telecom and networks", "E-commerce and platforms", "Fintech and payments"]],
-  ["Industrial and security", ["Defence and aerospace", "Space", "Robotics and automation", "Electric vehicles and batteries", "Shipping and logistics", "Infrastructure and construction"]],
-  ["Energy and resources", ["Solar and wind", "Power grids and utilities", "Nuclear power", "Oil and gas", "Mining and critical metals"]],
-  ["Health", ["Pharma and biotech", "Medical devices"]],
+  ["Tech", ["AI models and agents", "AI chips", "AI data centres", "AI cybersecurity", "Quantum computing", "Photonics and optical networking", "Stablecoins and digital assets"]],
+  ["Robotics and mobility", ["Humanoid robots", "Robotaxis and autonomous driving", "eVTOL air taxis"]],
+  ["Defence and space", ["Drones and defence tech", "Space launch and satellites"]],
+  ["Energy and resources", ["Battery storage", "Small modular reactors", "AI power and grid equipment", "Rare earths and critical minerals"]],
+  ["Health", ["Obesity drugs", "Gene and cell therapy", "AI drug discovery", "Brain-computer interfaces"]],
 ];
 const STOCK_INK = { Strong: "#15803d", Moderate: "#9C7C33", Weak: "#B01E2F" };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -333,7 +334,7 @@ function IndustryMap() {
       {about && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[12px] leading-[17px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
-            <p>The big global industries, fastest growing first.</p>
+            <p>Potential hypergrowth industries, fastest growing first.</p>
             <p className="mt-2">Claude builds this list from a web search of the latest market figures. It is kept for a week, then rebuilt by itself. The refresh icon rebuilds it now.</p>
             {dates.length > 0 && <p className="mt-2 text-neutral-500">Last updated {dayOf(Math.min(...dates))}.</p>}
             <div className="mt-3 flex justify-end">
