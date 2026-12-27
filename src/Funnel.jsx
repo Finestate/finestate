@@ -327,12 +327,11 @@ function IndustryMap() {
       {about && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
-            <p>Potential hypergrowth industries, A to Z.</p>
-            <p className="mt-2">Claude builds this list from a web search of the latest market figures. It is kept for a week, then rebuilt by itself. The refresh icon rebuilds it now.</p>
-            {dates.length > 0 && <p className="mt-2 text-neutral-500">Last updated {dayOf(Math.min(...dates))}.</p>}
-            <div className="mt-3 flex justify-end">
-              <button onClick={() => setAbout(false)} className="text-[11px] font-bold uppercase text-[#C1440E]">Close</button>
-            </div>
+            {/* One short paragraph; a click anywhere outside closes it. */}
+            <p>
+              Potential hypergrowth industries, built by Claude from a web search of the latest market figures and refreshed every week.
+              Click the refresh icon to rebuild it any time.{dates.length > 0 && ` Last updated ${dayOf(Math.min(...dates))}.`}
+            </p>
           </div>
         </div>
       )}
