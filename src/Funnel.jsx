@@ -250,7 +250,7 @@ function SourcesPane({ extra, onAdd }) {
 // over ten years (and five), dividends included. Only those beating the S&P 500, plus any a
 // published forecast expects to grow 15% a year or more. The server reads Yahoo Finance
 // (kept a day) and the forecasts (kept 60 days). A copy here shows the table at once.
-const MAP_COPY = "finestate.funnel.map.v6";
+const MAP_COPY = "finestate.funnel.map.v7";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const outBusy = new Set();
@@ -269,12 +269,13 @@ function IndustryMap() {
   const [about, setAbout] = useState(false);
   const keep = (fn) => setData((d) => { const next = fn(d); mapHeld = next; try { localStorage.setItem(MAP_COPY, JSON.stringify(next)); } catch {} return next; });
 
-  // Forecasts for every industry missing one (or 60 days old), five at a time, three at once.
+  // Forecasts for every industry missing one (60 days old, or a week if none was found),
+  // two at a time, five at once.
   const fetchOutlook = (d) => {
-    const old = Date.now() - OUT_DAYS * 864e5;
-    const need = (d?.rows || []).map((r) => r.name).filter((n) => !outBusy.has(n) && !(d.outlook?.[n]?.at > old));
+    const fresh = (o) => o?.at > Date.now() - (o.growth || o.growth10 ? OUT_DAYS : 7) * 864e5;
+    const need = (d?.rows || []).map((r) => r.name).filter((n) => !outBusy.has(n) && !fresh(d.outlook?.[n]));
     const batches = [];
-    for (let i = 0; i < need.length; i += 5) batches.push(need.slice(i, i + 5));
+    for (let i = 0; i < need.length; i += 2) batches.push(need.slice(i, i + 2));
     batches.forEach((b) => b.forEach((n) => outBusy.add(n)));
     setOutN(outBusy.size);
     let next = 0;
@@ -286,7 +287,7 @@ function IndustryMap() {
         .catch((e) => setErr(e.message))
         .finally(() => { b.forEach((n) => outBusy.delete(n)); setOutN(outBusy.size); run(); });
     };
-    run(); run(); run();
+    run(); run(); run(); run(); run();
   };
   const load = (rebuild) => {
     setBusy(true); setErr("");

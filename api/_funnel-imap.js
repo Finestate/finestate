@@ -10,7 +10,7 @@ import { get, set } from "./_kv.js";
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
 const KEY = "fs:imap:v6";
-const OUT_KEY = (name) => `fs:outlook:v2:${name.toLowerCase()}`;
+const OUT_KEY = (name) => `fs:outlook:v3:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
 // Several ETFs per industry; the best ten-year performer is the one shown.
@@ -113,7 +113,10 @@ const OUTLOOK = `For each industry you are given, search the web for published f
 how fast that industry's global market is expected to grow per year: one over
 roughly the next five years and, where one exists, one over roughly the next
 ten (a CAGR from a research firm, bank or industry body). Use only figures you
-actually find in your search, never your own guess.
+actually find in your search, never your own guess. If nothing exists for the
+exact name, use the closest market it maps to (for example "Brokers and
+exchanges" maps to the capital markets or exchange services market) and name
+that market in the source. Search once per industry, then answer straight away.
 
 For each industry give:
 - "name": exactly as given.
@@ -143,11 +146,17 @@ async function buildOutlook(names) {
       max_tokens: 3000,
       output_config: { effort: "low" },
       system: OUTLOOK,
-      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }],
+      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 4 }],
       messages: turns,
     });
-    if (msg.stop_reason !== "pause_turn" || Date.now() - started > 40000) break;
+    if (msg.stop_reason !== "pause_turn") break;
     turns.push({ role: "assistant", content: msg.content });
+    // Running short of the one minute: ask for the answer from what has been found so far.
+    if (Date.now() - started > 30000) {
+      turns.push({ role: "user", content: "Stop searching and give the JSON now from what you have found." });
+      msg = await client.messages.create({ model: "claude-sonnet-5-5", max_tokens: 2000, output_config: { effort: "low" }, system: OUTLOOK, messages: turns });
+      break;
+    }
   }
   const got = lastJson(msg.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
   const rows = Array.isArray(got?.rows) ? got.rows.filter((r) => r && r.name) : [];
@@ -160,7 +169,7 @@ const NAMES = INDUSTRIES.map(([n]) => n);
 export default async function handler(req, res) {
   // POST {outlook: [names]}: find the published forecasts for up to five industries now.
   if (req.method === "POST" && Array.isArray(req.body?.outlook)) {
-    const names = req.body.outlook.filter((n) => NAMES.includes(n)).slice(0, 5);
+    const names = req.body.outlook.filter((n) => NAMES.includes(n)).slice(0, 3);
     if (!names.length) { res.status(400).json({ error: "No known industries" }); return; }
     try {
       const rows = await buildOutlook(names);
