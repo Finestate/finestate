@@ -241,11 +241,7 @@ function SourcesPane({ extra, onAdd }) {
       {group("News sources", news)}
       <div className="border-t border-black">{group("Google News", google)}</div>
       {mine.length > 0 && <div className="border-t border-black">{group("Added here", mine)}</div>}
-      <form onSubmit={submit} className="flex h-[21px] items-center gap-2 border-t border-black px-1.5">
-        <input value={draft} onChange={(e) => { setDraft(e.target.value); setFlag(""); }} placeholder="Add a feed link, or words for a Google News feed" className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-neutral-400" />
-        {flag && <span className="shrink-0 text-[11px] font-bold text-[#B01E2F]">{flag}</span>}
-        <button type="submit" className="text-[11px] font-bold uppercase tracking-[0.06em]" style={{ color: "#C1440E" }}>Add</button>
-      </form>
+      {/* The add field is set aside: new feeds are added straight in the code for now. */}
     </div>
   );
 }
