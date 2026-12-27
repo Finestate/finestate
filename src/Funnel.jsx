@@ -289,6 +289,8 @@ const OUT_DAYS = 60;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
 const pct = (v) => (v == null ? "" : `${v.toFixed(1)}%`);
+// Where a row sits: its 10-year return, or the 5-year one if the ETF is younger, or since it started.
+const key = (r) => (r.years >= 9.5 ? r.y10 : r.y5 ?? r.y10);
 const num = (g) => { const m = /-?\d+(\.\d+)?/.exec(String(g || "")); return m ? parseFloat(m[0]) : null; };
 
 function IndustryMap() {
@@ -332,8 +334,8 @@ function IndustryMap() {
   const out = data?.outlook || {};
   const rows = (data?.rows || [])
     .filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name))
-    .filter((r) => !spy || r.y10 > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
-    .sort((a, b) => b.y10 - a.y10);
+    .filter((r) => !spy || key(r) > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
+    .sort((a, b) => key(b) - key(a));
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
   const cols = "220px 110px 110px 110px 140px 140px minmax(0,1fr)";
   const line = (r, bench) => {
@@ -342,8 +344,9 @@ function IndustryMap() {
       <div key={r.name} className="grid h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]" style={{ gridTemplateColumns: cols, backgroundColor: bench ? "#F3F3F3" : undefined }}>
         <span className={`flex min-w-0 items-center border-r border-black px-1.5 ${bench ? "font-bold" : ""}`}><span className="truncate">{r.name}</span></span>
         <span className="flex items-center border-r border-black px-1.5">{r.etf}</span>
-        <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `Only ${r.years} years of prices` : ""}>{pct(r.y10)}{r.years < 9.5 ? "*" : ""}</span>
-        <span className="flex items-center justify-end border-r border-black px-1.5">{pct(r.y5)}</span>
+        {/* A figure only where the ETF is old enough for the column; younger ones show a dash, their age on hover. */}
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `ETF only ${r.years} years old: ${pct(r.y10)} a year since it started` : ""}>{r.years < 9.5 ? "–" : pct(r.y10)}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={r.y5 == null ? `ETF only ${r.years} years old: ${pct(r.y10)} a year since it started` : ""}>{r.y5 == null ? "–" : pct(r.y5)}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "N/A" : o ? o.growth || "–" : outN ? "…" : ""}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "N/A" : o ? o.growth10 || "–" : outN ? "…" : ""}</span>
         <span className="flex min-w-0 items-center px-1.5" title={bench ? "" : DETAILS[r.name] || ""}><span className="truncate">{bench ? "The whole US market, the line to beat" : DETAILS[r.name] || ""}</span></span>
@@ -355,7 +358,7 @@ function IndustryMap() {
   let spyIn = false;
   const bench = spy && { name: "S&P 500 (benchmark)", etf: "SPY", ...spy };
   rows.forEach((r) => {
-    if (bench && !spyIn && r.y10 < spy.y10) { list.push(line(bench, true)); spyIn = true; }
+    if (bench && !spyIn && key(r) < spy.y10) { list.push(line(bench, true)); spyIn = true; }
     list.push(line(r));
   });
   if (bench && !spyIn && rows.length) list.push(line(bench, true));
@@ -391,7 +394,7 @@ function IndustryMap() {
             <p>
               Industries whose best ETF beat the S&amp;P 500 over ten years, plus any whose stocks are expected to grow 12% a year or more, placed above or below the S&amp;P 500 by their past return.
               PAST 10 YR ETF and PAST 5 YR ETF are the real average yearly returns of the reference ETF, dividends included. FUTURE 5 YR STOCKS and FUTURE 10 YR STOCKS are estimates for the industry as a whole, not the ETF: expected average yearly stock growth, based on published forecasts and outlooks. Hover to see what each rests on.
-              A * means less than ten years of prices.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
+              A dash means the ETF is younger than that period; hover for its age.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>
           </div>
         </div>
