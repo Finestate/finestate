@@ -9,7 +9,7 @@ import { get, set } from "./_kv.js";
 // expects for the industry over the next five years, found by Claude with a web search and
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
-const KEY = "fs:imap:v11";
+const KEY = "fs:imap:v12";
 const OUT_KEY = (name) => `fs:outlook:v6:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
@@ -61,7 +61,8 @@ async function history(ticker) {
   };
   const all = rate(pts[0]);
   const five = pts.length > 61 ? rate(pts[pts.length - 61]) : null;
-  return { y10: all.pct, years: all.yrs, y5: five ? five.pct : null };
+  const three = pts.length > 37 ? rate(pts[pts.length - 37]) : null;
+  return { y10: all.pct, years: all.yrs, y5: five ? five.pct : null, y3: three ? three.pct : null };
 }
 
 // The best ETF of an industry: the highest return among those with at least five years of

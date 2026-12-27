@@ -261,7 +261,7 @@ function SourcesPane({ extra, onAdd }) {
 // over ten years (and five), dividends included. Only those beating the S&P 500, plus any a
 // published forecast expects to grow 15% a year or more. The server reads Yahoo Finance
 // (kept a day) and the forecasts (kept 60 days). A copy here shows the table at once.
-const MAP_COPY = "finestate.funnel.map.v12";
+const MAP_COPY = "finestate.funnel.map.v13";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const outBusy = new Set();
@@ -345,11 +345,11 @@ function IndustryMap() {
   const out = data?.outlook || {};
   const rows = (data?.rows || [])
     .filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name))
-    // Every industry that beat the S&P 500 in the past, plus any whose stocks are expected to grow 12%+.
-    .filter((r) => !spy || key(r) > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
+    // Every industry that beat the S&P 500 in the past (long run or last 3 years), plus any whose stocks are expected to grow 12%+.
+    .filter((r) => !spy || key(r) > spy.y10 || (r.y3 != null && spy.y3 != null && r.y3 > spy.y3) || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
     .sort((a, b) => key(b) - key(a));
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
-  const cols = "220px 110px 110px 110px 140px 140px minmax(0,1fr)";
+  const cols = "220px 110px 110px 110px 110px 140px 140px minmax(0,1fr)";
   const line = (r, bench) => {
     const o = out[r.name];
     return (
@@ -359,6 +359,7 @@ function IndustryMap() {
         {/* A figure only where the ETF is old enough for the column; younger ones show a dash, their age on hover. */}
         <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `ETF only ${r.years} years old: ${pct(r.y10)} a year since it started` : ""}>{r.years < 9.5 ? "–" : pct(r.y10)}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={r.y5 == null ? `ETF only ${r.years} years old: ${pct(r.y10)} a year since it started` : ""}>{r.y5 == null ? "–" : pct(r.y5)}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5">{r.y3 == null ? "–" : pct(r.y3)}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "N/A" : o ? o.growth || "–" : outN ? "…" : ""}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "N/A" : o ? o.growth10 || "–" : outN ? "…" : ""}</span>
         <span className="flex min-w-0 items-center px-1.5" title={bench ? "" : DETAILS[r.name] || ""}><span className="truncate">{bench ? "The whole US market, the line to beat" : DETAILS[r.name] || ""}</span></span>
@@ -390,6 +391,7 @@ function IndustryMap() {
         <span className={`${head} flex items-center border-r border-black`}>ETF reference</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Past 10 yr ETF</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Past 5 yr ETF</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Past 3 yr ETF</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Future 5 yr stocks</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Future 10 yr stocks</span>
         <span className={`${head} flex items-center`}>Details</span>
@@ -408,6 +410,7 @@ function IndustryMap() {
             <ul className="mt-1 list-disc pl-4">
               <li>It is a growth industry (slow, old-economy sectors and anything crypto are left out).</li>
               <li>Its best ETF beat the S&amp;P 500 in the past (10 years, or 5 if the ETF is younger), OR</li>
+              <li>It beat the S&amp;P 500 over the last 3 years, OR</li>
               <li>Its stocks are expected to grow 12% a year or more.</li>
             </ul>
             <p className="mt-2 font-bold">The columns</p>
