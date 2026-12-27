@@ -169,22 +169,22 @@ export default function Funnel() {
     }));
 
   return (
-    <div className="border border-black bg-white" style={{ color: INK }}>
-      {/* The tabs bar: one tab per step, more to come. The open one is white. */}
-      <div className="flex h-[21px] items-stretch border-b border-black" style={{ backgroundColor: BAR_BG }}>
+    <div style={{ color: INK }}>
+      {/* The tabs: one per step, each its own box, apart from each other and from the table. The open one is filled. */}
+      <div className="mb-2 flex gap-1.5">
         {TABS.map(({ id, name, Icon }) => (
           <button
             key={id}
             onClick={() => setTab(id)}
-            className="flex w-[130px] items-center justify-center gap-1 border-r border-black px-2 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]"
-            style={{ backgroundColor: tab === id ? "#fff" : "transparent" }}
+            className="flex h-[21px] w-[130px] items-center justify-center gap-1 border border-black px-2 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]"
+            style={{ backgroundColor: tab === id ? BAR_BG : "#fff" }}
           >
             <Icon size={11} strokeWidth={2.5} style={{ color: ORANGE }} />
             {name}
           </button>
         ))}
       </div>
-      <div>
+      <div className="border border-black bg-white">
         {tab === "map" && <IndustryMap />}
         {tab === "sources" && <SourcesPane extra={list?.feeds || []} onAdd={list ? addFeed : null} />}
       </div>
@@ -292,7 +292,7 @@ function IndustryMap() {
   return (
     <div>
       {/* The industry column has its own line on the right; more columns come later. */}
-      <div className="flex h-[21px] items-center border-b border-black pr-1.5" style={{ backgroundColor: "#FFF4DE" }}>
+      <div className="flex h-[21px] items-center border-b border-black pr-1.5" style={{ backgroundColor: BAR_BG }}>
         <span className="flex h-full w-[220px] shrink-0 items-center gap-1 border-r border-black">
           <span className={head}>Industry</span>
           <button onClick={() => setAbout(true)} title="What this is" className="text-neutral-400 hover:text-amber-500">
@@ -306,7 +306,7 @@ function IndustryMap() {
       {/* One sub header per group, fastest growing first within it. */}
       {(parts || []).map((x, p) => x?.rows?.length > 0 && (
         <div key={p}>
-          <div className="relative -mt-px flex h-[22px] items-center border-y border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]" style={{ backgroundColor: BAR_BG }}>{MAP_GROUPS[p]}</div>
+          <div className="relative -mt-px flex h-[22px] items-center border-y border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]" style={{ backgroundColor: "#FFF4DE" }}>{MAP_GROUPS[p]}</div>
           {x.rows.slice().sort((a, b) => growthNum(b.growth) - growthNum(a.growth)).map((r) => (
             <div key={r.name} className="flex h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]">
               <span className="flex w-[220px] shrink-0 items-center border-r border-black px-1.5"><span className="truncate">{r.name}</span></span>
