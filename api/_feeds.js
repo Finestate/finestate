@@ -103,4 +103,19 @@ export const FEEDS = [
   { source: "Reuters", url: "https://news.google.com/rss/search?q=site:reuters.com+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
   { source: "TradingView", url: "https://www.tradingview.com/feed/" },
   { source: "Yahoo Finance", url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EGSPC&region=US&lang=en-US" },
+
+  // Google News searches, one per Funnel category. Public feeds, no account needed.
+  { source: "Google News – AI", url: "https://news.google.com/rss/search?q=artificial+intelligence+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Semiconductors", url: "https://news.google.com/rss/search?q=semiconductor+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Software", url: "https://news.google.com/rss/search?q=software+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Cloud and data centres", url: "https://news.google.com/rss/search?q=data+centre+cloud+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Cybersecurity", url: "https://news.google.com/rss/search?q=cybersecurity+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Robotics and automation", url: "https://news.google.com/rss/search?q=robotics+automation+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Autonomous and EV", url: "https://news.google.com/rss/search?q=electric+vehicle+autonomous+driving+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Defence tech", url: "https://news.google.com/rss/search?q=defence+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Space", url: "https://news.google.com/rss/search?q=space+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Fintech", url: "https://news.google.com/rss/search?q=fintech+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Biotech and health tech", url: "https://news.google.com/rss/search?q=biotech+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Clean energy and grid", url: "https://news.google.com/rss/search?q=energy+industry+grid+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
+  { source: "Google News – Internet and platforms", url: "https://news.google.com/rss/search?q=internet+platforms+industry+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
 ];
