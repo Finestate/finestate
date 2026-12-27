@@ -257,7 +257,14 @@ const MAP_COPY = "finestate.funnel.imap";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const mapBusy = new Set();
-const MAP_GROUPS = ["Tech", "Industrial and security", "Energy and resources", "Health, money and building"];
+// How the industries are grouped on screen (separate from the four parts they are built in).
+const MAP_GROUPS = [
+  ["Tech", ["AI and data centres", "Semiconductors", "Cloud and software", "Cybersecurity", "Telecom and networks", "E-commerce and platforms"]],
+  ["Industrial and security", ["Defence and aerospace", "Space", "Robotics and automation", "Electric vehicles and batteries", "Shipping and logistics", "Infrastructure and construction"]],
+  ["Energy and resources", ["Solar and wind", "Power grids and utilities", "Nuclear power", "Oil and gas", "Mining and critical metals"]],
+  ["Health", ["Pharma and biotech", "Medical devices"]],
+  ["Finance", ["Fintech and payments"]],
+];
 const STOCK_INK = { Strong: "#15803d", Moderate: "#9C7C33", Weak: "#B01E2F" };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
@@ -293,11 +300,11 @@ function IndustryMap() {
     <div>
       {/* Each group: its bar, then the column headings repeated under it, then its industries,
           fastest growing first. The refresh icon sits on the first bar. */}
-      {(parts || []).map((x, p) => x?.rows?.length > 0 && (
-        <div key={p}>
-          <div className={`flex h-[22px] items-center border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] ${p === (parts || []).findIndex((y) => y?.rows?.length) ? "border-b" : "-mt-px border-y"}`} style={{ backgroundColor: BAR_BG }}>
-            {MAP_GROUPS[p]}
-            {p === (parts || []).findIndex((y) => y?.rows?.length) && (
+      {MAP_GROUPS.map(([gname, names]) => ({ gname, rows: rows.filter((r) => names.includes(r.name)) })).filter((g) => g.rows.length).map((x, p) => (
+        <div key={x.gname}>
+          <div className={`flex h-[22px] items-center border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] ${p === 0 ? "border-b" : "-mt-px border-y"}`} style={{ backgroundColor: BAR_BG }}>
+            {x.gname}
+            {p === 0 && (
               <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="ml-auto disabled:opacity-40" style={{ color: ORANGE }}>
                 <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
               </button>
