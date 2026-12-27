@@ -250,7 +250,7 @@ function SourcesPane({ extra, onAdd }) {
 // over ten years (and five), dividends included. Only those beating the S&P 500, plus any a
 // published forecast expects to grow 15% a year or more. The server reads Yahoo Finance
 // (kept a day) and the forecasts (kept 60 days). A copy here shows the table at once.
-const MAP_COPY = "finestate.funnel.map.v10";
+const MAP_COPY = "finestate.funnel.map.v11";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const outBusy = new Set();
@@ -305,7 +305,7 @@ function IndustryMap() {
     .filter((r) => !spy || r.y10 > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
     .sort((a, b) => b.y10 - a.y10);
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
-  const cols = "220px 110px 90px 90px 100px 100px 1fr";
+  const cols = "220px 110px 110px 110px 100px 100px 1fr";
   const line = (r, bench) => {
     const o = out[r.name];
     return (
@@ -314,8 +314,8 @@ function IndustryMap() {
         <span className="flex items-center border-r border-black px-1.5">{r.etf}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `Only ${r.years} years of prices` : ""}>{pct(r.y10)}{r.years < 9.5 ? "*" : ""}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5">{pct(r.y5)}</span>
-        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source ? `${o.source}${o.period ? `, ${o.period}` : ""}` : ""}>{bench ? "" : o ? o.growth || "–" : outN ? "…" : ""}</span>
-        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source10 ? `${o.source10}${o.period10 ? `, ${o.period10}` : ""}` : ""}>{bench ? "" : o ? o.growth10 || "–" : outN ? "…" : ""}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "" : o ? o.growth || "–" : outN ? "…" : ""}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "" : o ? o.growth10 || "–" : outN ? "…" : ""}</span>
         <span />
       </div>
     );
@@ -343,8 +343,8 @@ function IndustryMap() {
       <div className="grid h-[21px] border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: "#FFF4DE" }}>
         <span className={`${head} flex items-center border-r border-black`}>Industry</span>
         <span className={`${head} flex items-center border-r border-black`}>ETF reference</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>Past 10 yr</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>Past 5 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Past 10 yr ETF</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Past 5 yr ETF</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Future 5 yr</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Future 10 yr</span>
         <span />
@@ -360,7 +360,7 @@ function IndustryMap() {
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
             <p>
               Industries whose best ETF beat the S&amp;P 500 over ten years, plus any expected to grow earnings or returns 15% a year or more.
-              PAST 10 YR and PAST 5 YR are real average yearly returns, dividends included. FUTURE 5 YR is Morningstar's projected yearly earnings growth for the ETF's companies. FUTURE 10 YR is the expected yearly stock return over ten years from big firms' long-term forecasts (J.P. Morgan, Vanguard and others), by closest sector. Hover for the source. A dash means none was found.
+              PAST 10 YR ETF and PAST 5 YR ETF are the real average yearly returns of the reference ETF, dividends included. FUTURE 5 YR and FUTURE 10 YR are estimates for the industry as a whole, not the ETF: expected average yearly stock growth, based on published forecasts and outlooks. Hover to see what each rests on.
               A * means less than ten years of prices.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>
           </div>

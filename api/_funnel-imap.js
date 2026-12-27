@@ -10,7 +10,7 @@ import { get, set } from "./_kv.js";
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
 const KEY = "fs:imap:v8";
-const OUT_KEY = (name) => `fs:outlook:v5:${name.toLowerCase()}`;
+const OUT_KEY = (name) => `fs:outlook:v6:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
 // Several ETFs per industry; the best ten-year performer is the one shown.
@@ -80,25 +80,24 @@ async function buildReturns() {
 }
 
 // ---- Outlook ----
-const OUTLOOK = `You give an investor two forward-looking numbers per industry. Each
-industry comes with the ETF that stands for it. Take every figure from a source
-you find with a web search, never your own guess.
+const OUTLOOK = `You give an investor your best estimate, per industry, of the average
+yearly stock-price growth (CAGR) of listed companies in that industry over the
+next 5 years and the next 10 years. It is about the industry as a whole, not
+any one ETF.
 
-1. "growth": Morningstar's projected long-term earnings growth for that ETF's
-   holdings (on its Morningstar portfolio page, often "Long-Term Earnings" or
-   "Projected EPS Growth"), as a yearly percent. If Morningstar has none, the
-   same figure from the ETF provider's own page or another fund data site.
-   "source": who published it, like "Morningstar". "period": "next 3-5 yrs".
-2. "growth10": the expected yearly stock return over the next ten years for the
-   broad sector the industry belongs to (for example Information Technology,
-   Industrials, Health Care), from a published long-term capital market
-   assumptions report (J.P. Morgan, Vanguard, BlackRock, Schwab, Morgan
-   Stanley). "source10": the publisher and the sector, like "J.P. Morgan,
-   Information Technology". "period10": the years it covers.
+Base it on what you can find with a brief web search (analyst earnings growth
+forecasts, industry outlooks, long-term return forecasts from banks and asset
+managers) together with what you know. Always give a number: these are
+estimates and are understood as such. Be realistic, not promotional.
 
-Use "" for any figure you cannot find. Search briefly, then answer straight away.
+For each industry give:
+- "name": exactly as given, nothing added.
+- "growth": the 5-year estimate as a percent, like "14%".
+- "growth10": the 10-year estimate as a percent, like "11%".
+- "source": at most 12 words on what the estimate rests on, like
+  "Analyst EPS growth near 18%, demand from AI build-out".
 
-Return JSON only: {"rows":[{"name":"...","growth":"15.2%","source":"...","period":"...","growth10":"7.1%","source10":"...","period10":"..."}]}`;
+Return JSON only: {"rows":[{"name":"...","growth":"14%","growth10":"11%","source":"..."}]}`;
 
 function lastJson(text) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
@@ -108,7 +107,7 @@ function lastJson(text) {
 
 async function buildOutlook(names, etfs = {}) {
   const client = new Anthropic();
-  const turns = [{ role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nThe industries, each with its ETF in brackets:\n${names.map((n) => `${n} (${etfs[n] || (INDUSTRIES.find(([x]) => x === n) || [, []])[1][0]})`).join("\n")}` }];
+  const turns = [{ role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nThe industries:\n${names.join("\n")}` }];
   const started = Date.now();
   let msg;
   for (let i = 0; i < 3; i++) {
