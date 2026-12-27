@@ -410,8 +410,8 @@ function IndustryMap() {
             <ul className="list-disc space-y-1.5 pl-4 marker:text-[#C1440E]">
               <li>Growth industries only. Slow sectors and anything crypto are left out.</li>
               <li>An industry shows if its ETF beat the S&amp;P 500 over 10 years (5 if younger), or over the last 3 years, or its stocks are expected to grow 12%+ a year.</li>
-              <li>PAST columns are the ETF's real yearly returns, dividends included, from Yahoo Finance. A dash means the ETF is too young.</li>
-              <li>FUTURE columns are estimated yearly stock growth for the whole industry. Hover for the basis.</li>
+              <li>Past columns are the ETF's real yearly returns, dividends included, from Yahoo Finance. A dash means the ETF is too young.</li>
+              <li>Future columns are estimated yearly stock growth for the whole industry. Hover for the basis.</li>
               <li>Prices are re-read every day and estimates every 60 days, so industries join or drop off by themselves.</li>
             </ul>
           </div>
