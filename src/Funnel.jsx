@@ -169,21 +169,22 @@ export default function Funnel() {
     }));
 
   return (
-    <div style={{ color: INK }}>
-      <div className="flex h-[21px] items-end gap-1">
+    <div className="border border-black bg-white" style={{ color: INK }}>
+      {/* The tabs bar: one tab per step, more to come. The open one is white. */}
+      <div className="flex h-[21px] items-stretch border-b border-black" style={{ backgroundColor: BAR_BG }}>
         {TABS.map(({ id, name, Icon }) => (
           <button
             key={id}
             onClick={() => setTab(id)}
-            className="flex h-[21px] items-center gap-1 border border-b-0 border-black px-2 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]"
-            style={{ backgroundColor: tab === id ? BAR_BG : "#fff" }}
+            className="flex items-center gap-1 border-r border-black px-2 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]"
+            style={{ backgroundColor: tab === id ? "#fff" : "transparent" }}
           >
             <Icon size={11} strokeWidth={2.5} style={{ color: ORANGE }} />
             {name}
           </button>
         ))}
       </div>
-      <div className="border border-black bg-white">
+      <div>
         {tab === "sources" && <SourcesPane extra={list?.feeds || []} onAdd={list ? addFeed : null} />}
       </div>
     </div>
@@ -195,6 +196,7 @@ export default function Funnel() {
 function SourcesPane({ extra, onAdd }) {
   const [builtIn, setBuiltIn] = useState(null);
   const [draft, setDraft] = useState("");
+  const [flag, setFlag] = useState("");
   useEffect(() => {
     ask("sources").then((d) => setBuiltIn(d.sources || [])).catch(() => setBuiltIn([]));
   }, []);
@@ -204,15 +206,21 @@ function SourcesPane({ extra, onAdd }) {
   const mine = extra.map((url) => ({ url, source: url.replace(/^https?:\/\/(www\.)?/, "") }));
   const submit = (e) => {
     e.preventDefault();
-    const url = draft.trim();
-    if (!onAdd || !/^https?:\/\//i.test(url) || extra.includes(url)) return;
+    let url = draft.trim();
+    if (!url || !onAdd) return;
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    // Already in the list, by its address with or without www and a trailing slash.
+    const bare = (u) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+    const hit = [...(builtIn || []), ...extra.map((u) => ({ url: u, source: u }))].find((f) => bare(f.url) === bare(url));
+    if (hit) { setFlag(`Already in the list: ${hit.source.replace(/^https?:\/\/(www\.)?/, "")}`); return; }
     onAdd(url);
     setDraft("");
+    setFlag("");
   };
   const bar = "flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
   const group = (title, feeds) => (
     <div key={title}>
-      <div className={bar} style={{ backgroundColor: "#FFF4DE" }}>{title} · {feeds.length}</div>
+      <div className={bar} style={{ backgroundColor: "#FFF4DE" }}>{title}</div>
       <div className="grid grid-cols-2 gap-x-4 px-1.5 py-1 sm:grid-cols-3 lg:grid-cols-5">
         {feeds.map((f) => (
           <a key={f.url} href={f.url} target="_blank" rel="noreferrer" title={f.url} className="truncate text-[11px] leading-[17px] text-neutral-900 hover:text-[#9C7C33]">{f.source}</a>
@@ -223,12 +231,12 @@ function SourcesPane({ extra, onAdd }) {
   if (builtIn === null) return <div className="px-1.5 py-1 text-[11px] text-neutral-400">Loading…</div>;
   return (
     <div>
-      <div className={bar} style={{ backgroundColor: BAR_BG }}>All feeds · {builtIn.length + extra.length}</div>
       {group("News sources", news)}
       <div className="border-t border-black">{group("Google News", google)}</div>
       {mine.length > 0 && <div className="border-t border-black">{group("Added here", mine)}</div>}
       <form onSubmit={submit} className="flex h-[21px] items-center gap-2 border-t border-black px-1.5">
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a feed URL" className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-neutral-400" />
+        <input value={draft} onChange={(e) => { setDraft(e.target.value); setFlag(""); }} placeholder="Add a feed URL" className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-neutral-400" />
+        {flag && <span className="shrink-0 text-[11px] font-bold text-[#B01E2F]">{flag}</span>}
         <button type="submit" className="text-[11px] font-bold uppercase tracking-[0.06em]" style={{ color: "#C1440E" }}>Add</button>
       </form>
     </div>
