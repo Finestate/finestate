@@ -110,6 +110,8 @@ export default function Funnel() {
         />
       </Card>
 
+      {/* The article, perspective and map columns are set aside for now: one section at a time. */}
+      {false && <>
       <div className="flex w-[44%] min-w-0 flex-col gap-2">
         <Card className="h-[22rem] max-h-[55%] shrink-0">
           <Article key={item?.id || "none"} item={item} onClear={() => setView({ readingId: null, frames: [] })} />
@@ -130,6 +132,7 @@ export default function Funnel() {
       <Card className="min-w-0 flex-1">
         <MapBlock tick={view.frames?.length || 0} open={view.mapOpen || null} onOpen={(mapOpen) => setView({ mapOpen })} />
       </Card>
+      </>}
     </div>
   );
 }
