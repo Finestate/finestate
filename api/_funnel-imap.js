@@ -1,93 +1,97 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { get, set, ready } from "./_kv.js";
+import { get, set } from "./_kv.js";
 
-// Investing: Funnel > Industry map. The big global industries side by side: how big each is
-// now, how fast it is expected to grow, why, and what that may mean for its stocks (no
-// stock picks). Built by Claude with a web search, in four parts of five so each part fits
-// the one-minute limit, and kept on the server for a week.
+// Investing: Funnel > Map. Industries ranked on real numbers only: the yearly return of each
+// industry's main ETF over the last ten years (and five), read from Yahoo Finance's public
+// monthly prices, dividends included. No AI, no estimates. Kept on the server for a day.
 
-const MODEL = "claude-sonnet-5-5";
-const WEEK = 7 * 24 * 3600;
-const KEY = (part) => `fs:imap:v2:${part}`;
+const KEY = "fs:imap:v3";
+const DAY = 24 * 3600;
 
-export const PARTS = [
-  ["AI models and agents", "AI chips", "AI data centres", "Quantum computing", "Photonics and optical networking"],
-  ["AI cybersecurity", "Humanoid robots", "Robotaxis and autonomous driving", "eVTOL air taxis"],
-  ["Drones and defence tech", "Space launch and satellites", "Battery storage", "Small modular reactors", "AI power and grid equipment"],
-  ["Rare earths and critical minerals", "Obesity drugs", "Gene and cell therapy", "AI drug discovery", "Brain-computer interfaces"],
+// One ETF per industry: the oldest, most widely held one, so it has the full ten years.
+// Established industries only, nothing speculative, nothing crypto.
+export const INDUSTRIES = [
+  ["Agriculture", "MOO"],
+  ["Airlines", "JETS"],
+  ["Artificial intelligence", "AIQ"],
+  ["Autonomous and EV", "DRIV"],
+  ["Banks", "KBE"],
+  ["Biotech", "IBB"],
+  ["Cloud computing", "SKYY"],
+  ["Clean energy", "ICLN"],
+  ["Consumer discretionary", "XLY"],
+  ["Consumer staples", "XLP"],
+  ["Copper mining", "COPX"],
+  ["Cybersecurity", "CIBR"],
+  ["Data centres", "SRVR"],
+  ["Defence and aerospace", "PPA"],
+  ["E-commerce", "IBUY"],
+  ["Fintech and payments", "IPAY"],
+  ["Gold mining", "GDX"],
+  ["Healthcare", "XLV"],
+  ["Homebuilders", "ITB"],
+  ["Infrastructure", "PAVE"],
+  ["Insurance", "KIE"],
+  ["Internet", "FDN"],
+  ["Lithium and batteries", "LIT"],
+  ["Medical devices", "IHI"],
+  ["Metals and mining", "XME"],
+  ["Nuclear and uranium", "URA"],
+  ["Oil and gas", "XLE"],
+  ["Power grid", "GRID"],
+  ["Real estate", "XLRE"],
+  ["Robotics and automation", "ROBO"],
+  ["Semiconductors", "SMH"],
+  ["Software", "IGV"],
+  ["Solar", "TAN"],
+  ["Space", "UFO"],
+  ["Telecom", "IYZ"],
+  ["Transport", "IYT"],
+  ["Utilities", "XLU"],
+  ["Water", "PHO"],
 ];
 
-const SYSTEM = `You keep an investor's map of potential hypergrowth industries up to date.
-For each industry you are given, search the web for the latest market-size and
-growth estimates, then give back:
-
-- "name": the industry, exactly as given.
-- "size": its global size now in US dollars, short, like "$1.2T" or "$640B".
-- "year": the year that size is for, like "2026".
-- "growth": the expected yearly growth over the next five years as a percent
-  range or figure, like "8-10%" or "12%".
-- "why": what drives that growth, at most 14 words, plain and concrete.
-- "stocks": "Strong", "Moderate" or "Weak": how much stock-market movement the
-  growth points to for listed firms in this industry.
-- "stocksWhy": at most 14 words on why. No company names, no tickers, no
-  advice to buy or sell, no price targets.
-
-Use the most recent figures you find, and keep sizes consistent across
-industries (whole industry revenue, not a niche). Plain words, no hype. Never include crypto, bitcoin, stablecoins or digital assets.
-
-Return JSON only, nothing else:
-{"rows":[{"name":"...","size":"$1.2T","year":"2026","growth":"8-10%","why":"...","stocks":"Strong","stocksWhy":"..."}]}`;
-
-function lastJson(text) {
-  const a = text.indexOf("{"), b = text.lastIndexOf("}");
-  if (a < 0 || b < a) return null;
-  try { return JSON.parse(text.slice(a, b + 1)); } catch { return null; }
+async function history(ticker) {
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?range=10y&interval=1mo`, {
+    headers: { "User-Agent": "Mozilla/5.0 (Finestate)" },
+    signal: AbortSignal.timeout(10000),
+  });
+  const res = (await r.json())?.chart?.result?.[0];
+  const ts = res?.timestamp || [];
+  const adj = res?.indicators?.adjclose?.[0]?.adjclose || [];
+  const pts = ts.map((t, i) => [t, adj[i]]).filter(([, v]) => v != null);
+  if (pts.length < 13) return null;
+  // Yearly return from a point to the latest, as a percent with one decimal.
+  const [tEnd, vEnd] = pts[pts.length - 1];
+  const rate = ([t0, v0]) => {
+    const yrs = (tEnd - t0) / (365.25 * 86400);
+    return { pct: Math.round((Math.pow(vEnd / v0, 1 / yrs) - 1) * 1000) / 10, yrs: Math.round(yrs * 10) / 10 };
+  };
+  const all = rate(pts[0]);
+  const five = pts.length > 61 ? rate(pts[pts.length - 61]) : null;
+  return { y10: all.pct, years: all.yrs, y5: five ? five.pct : null };
 }
 
-async function build(part) {
-  const client = new Anthropic();
-  const turns = [{ role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nThe industries:\n${PARTS[part].join("\n")}` }];
-  const started = Date.now();
-  let msg;
-  for (let i = 0; i < 3; i++) {
-    msg = await client.messages.create({
-      model: MODEL,
-      max_tokens: 3000,
-      output_config: { effort: "low" },
-      system: SYSTEM,
-      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }],
-      messages: turns,
-    });
-    if (msg.stop_reason !== "pause_turn" || Date.now() - started > 40000) break;
-    turns.push({ role: "assistant", content: msg.content });
-  }
-  const text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  const got = lastJson(text);
-  const rows = Array.isArray(got?.rows) ? got.rows.filter((r) => r && r.name) : [];
-  if (!rows.length) throw new Error("No industries came back");
-  return { part, at: Date.now(), rows };
+async function build() {
+  const rows = await Promise.all(
+    INDUSTRIES.map(async ([name, etf]) => {
+      try { const h = await history(etf); return h ? { name, etf, ...h } : null; } catch { return null; }
+    })
+  );
+  let spy = null;
+  try { spy = await history("SPY"); } catch {}
+  return { at: Date.now(), rows: rows.filter(Boolean), spy };
 }
 
 export default async function handler(req, res) {
-  // GET: every part already kept. POST {part}: build that part now.
+  // GET: the kept table, built first if there is none or it is a day old. POST: rebuild now.
   if (req.method !== "POST") {
-    // All four read at once.
-    const parts = await Promise.all(PARTS.map(async (_, p) => {
-      try { const kept = await get(KEY(p)); return kept ? JSON.parse(kept) : { part: p, at: 0, rows: [] }; }
-      catch { return { part: p, at: 0, rows: [] }; }
-    }));
-    res.status(200).json({ parts, stored: ready });
-    return;
+    try {
+      const kept = await get(KEY);
+      if (kept) { const d = JSON.parse(kept); if (Date.now() - d.at < DAY * 1000) { res.status(200).json(d); return; } }
+    } catch {}
   }
-  const part = Number(req.body?.part);
-  if (!Number.isInteger(part) || part < 0 || part >= PARTS.length) { res.status(400).json({ error: "Unknown part" }); return; }
-  if (!process.env.ANTHROPIC_API_KEY) { res.status(500).json({ error: "The Anthropic key is not set on this project" }); return; }
-  try {
-    const out = await build(part);
-    try { await set(KEY(part), JSON.stringify(out), WEEK * 2); } catch {}
-    res.status(200).json(out);
-  } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) { res.status(429).json({ error: "Claude is busy right now. Try again in a moment." }); return; }
-    res.status(502).json({ error: e.message || "Claude could not build this part" });
-  }
+  const out = await build();
+  if (!out.rows.length) { res.status(502).json({ error: "Yahoo Finance did not answer. Try again in a moment." }); return; }
+  try { await set(KEY, JSON.stringify(out), DAY * 7); } catch {}
+  res.status(200).json(out);
 }

@@ -246,92 +246,80 @@ function SourcesPane({ extra, onAdd }) {
   );
 }
 
-// Industry map: the big global industries, fastest growing first. Size now, expected growth,
-// why, and what it may mean for their stocks. Built by Claude from a web search, kept on the
-// server for a week, then rebuilt on the next visit. The refresh icon rebuilds it now.
-const WEEK_MS = 7 * 24 * 3600 * 1000;
-// A copy is kept in this browser so a refresh shows the list at once; the server copy is
-// always fetched behind it and is the one that counts.
-const MAP_COPY = "finestate.funnel.imap.v2";
+// Map: industries ranked on real numbers only, the yearly return of each industry's main ETF
+// over ten years (and five), dividends included. The server reads Yahoo Finance and keeps the
+// table for a day. A copy is kept in this browser so a refresh shows it at once.
+const MAP_COPY = "finestate.funnel.map.v3";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
-const mapBusy = new Set();
-// How the industries are grouped on screen (separate from the four parts they are built in).
-const MAP_GROUPS = [
-  ["Tech", ["AI models and agents", "AI chips", "AI data centres", "AI cybersecurity", "Quantum computing", "Photonics and optical networking"]],
-  ["Robotics and mobility", ["Humanoid robots", "Robotaxis and autonomous driving", "eVTOL air taxis"]],
-  ["Defence and space", ["Drones and defence tech", "Space launch and satellites"]],
-  ["Energy and resources", ["Battery storage", "Small modular reactors", "AI power and grid equipment", "Rare earths and critical minerals"]],
-  ["Health", ["Obesity drugs", "Gene and cell therapy", "AI drug discovery", "Brain-computer interfaces"]],
-];
-const STOCK_INK = { Strong: "#15803d", Moderate: "#9C7C33", Weak: "#B01E2F" };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+const pct = (v) => (v == null ? "" : `${v.toFixed(1)}%`);
 
 function IndustryMap() {
-  const [parts, setParts] = useState(mapHeld);
-  const [busy, setBusy] = useState(() => new Set(mapBusy));
+  const [data, setData] = useState(mapHeld);
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [about, setAbout] = useState(false);
-
-  const keep = (fn) => setParts((ps) => { const next = fn(ps || []); mapHeld = next; try { localStorage.setItem(MAP_COPY, JSON.stringify(next)); } catch {} return next; });
-  const buildPart = (p) => {
-    if (mapBusy.has(p)) return;
-    mapBusy.add(p); setBusy(new Set(mapBusy)); setErr("");
-    ask("imap", { part: p })
-      .then((out) => keep((ps) => { const n = ps.slice(); n[p] = out; return n; }))
-      .catch((e) => setErr(e.message))
-      .finally(() => { mapBusy.delete(p); setBusy(new Set(mapBusy)); });
+  const keep = (d) => { mapHeld = d; setData(d); try { localStorage.setItem(MAP_COPY, JSON.stringify(d)); } catch {} };
+  const load = (rebuild) => {
+    setBusy(true); setErr("");
+    ask("imap", rebuild ? {} : undefined).then(keep).catch((e) => setErr(e.message)).finally(() => setBusy(false));
   };
-  useEffect(() => {
-    const go = (ps) => ps.forEach((x, p) => { if (!x?.rows?.length || Date.now() - x.at > WEEK_MS) buildPart(p); });
-    if (mapFetched && mapHeld) { go(mapHeld); return; }
-    mapFetched = true;
-    ask("imap").then((d) => { keep(() => d.parts); go(d.parts); }).catch((e) => setErr(e.message));
-  }, []);
+  useEffect(() => { if (!mapFetched) { mapFetched = true; load(false); } }, []);
 
-  const growthNum = (g) => { const m = /-?\d+(\.\d+)?/.exec(String(g || "")); return m ? parseFloat(m[0]) : 0; };
-  // Nothing crypto is ever shown, even from an older saved list.
-  const rows = (parts || []).flatMap((x) => x?.rows || []).filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name)).sort((a, b) => growthNum(b.growth) - growthNum(a.growth));
-  const dates = (parts || []).filter((x) => x?.at).map((x) => x.at);
-  // Only the industry column for now; the other figures still come back and are kept, hidden.
+  const rows = (data?.rows || []).filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name)).slice().sort((a, b) => b.y10 - a.y10);
+  const spy = data?.spy;
   const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px]";
+  const cols = "220px 60px 70px 70px 1fr";
+  const line = (r, bench) => (
+    <div key={r.name} className="grid h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]" style={{ gridTemplateColumns: cols, backgroundColor: bench ? "#F3F3F3" : undefined }}>
+      <span className={`flex min-w-0 items-center border-r border-black px-1.5 ${bench ? "font-bold" : ""}`}><span className="truncate">{r.name}</span></span>
+      <span className="flex items-center border-r border-black px-1.5">{r.etf}</span>
+      <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `Only ${r.years} years of prices` : ""}>{pct(r.y10)}{r.years < 9.5 ? "*" : ""}</span>
+      <span className="flex items-center justify-end border-r border-black px-1.5">{pct(r.y5)}</span>
+      <span />
+    </div>
+  );
+  // The S&P 500 sits in its place in the list, greyed, as the line to beat.
+  const list = [];
+  let spyIn = false;
+  rows.forEach((r) => {
+    if (spy && !spyIn && r.y10 < spy.y10) { list.push(line({ name: "S&P 500 (benchmark)", etf: "SPY", ...spy }, true)); spyIn = true; }
+    list.push(line(r));
+  });
+  if (spy && !spyIn && rows.length) list.push(line({ name: "S&P 500 (benchmark)", etf: "SPY", ...spy }, true));
   return (
     <div>
-      {/* The title bar on top, with the refresh icon. Then each group: its bar, the column
-          headings repeated under it, then its industries, fastest growing first. */}
       <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>
-        Hypergrowth industries
+        Industries by 10-year return
         <button onClick={() => setAbout(true)} title="What this is" className="ml-auto mr-2 text-neutral-500 hover:text-amber-500">
           <Lightbulb size={12} strokeWidth={2.25} />
         </button>
-        <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="disabled:opacity-40" style={{ color: ORANGE }}>
-          <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
+        <button onClick={() => load(true)} disabled={busy} title="Read the latest prices now" className="disabled:opacity-40" style={{ color: ORANGE }}>
+          <RotateCw size={11} strokeWidth={2.5} className={busy ? "animate-spin" : ""} />
         </button>
       </div>
-      {/* One column heading row, then every industry A to Z. */}
-      <div className="flex h-[21px] border-b border-black" style={{ backgroundColor: "#FFF4DE" }}>
-        <span className="flex w-[220px] shrink-0 items-center border-r border-black">
-          <span className={head}>Industry</span>
-        </span>
+      <div className="grid h-[21px] border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: "#FFF4DE" }}>
+        <span className={`${head} flex items-center border-r border-black`}>Industry</span>
+        <span className={`${head} flex items-center border-r border-black`}>ETF</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>10 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>5 yr</span>
+        <span />
       </div>
-      {rows.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((r) => (
-        <div key={r.name} className="flex h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]">
-          <span className="flex w-[220px] shrink-0 items-center border-r border-black px-1.5"><span className="truncate">{r.name}</span></span>
-        </div>
-      ))}
-      {(busy.size > 0 || err || !rows.length) && (
+      {list}
+      {(err || (!rows.length && busy)) && (
         <div className="flex h-[21px] items-center px-1.5 text-[11px] leading-[15px] text-neutral-500">
-          {busy.size > 0 ? `Building ${busy.size * 5} industries from the latest figures…` : err ? <span className="text-[#B01E2F]">{err}</span> : "Loading…"}
+          {err ? <span className="text-[#B01E2F]">{err}</span> : "Reading ten years of prices…"}
         </div>
       )}
       {about && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
-            {/* One short paragraph; a click anywhere outside closes it. */}
             <p>
-              Potential hypergrowth industries, built by Claude from a web search of the latest market figures and refreshed every week.
-              Click the refresh icon to rebuild it any time.{dates.length > 0 && ` Last updated ${dayOf(Math.min(...dates))}.`}
+              Real numbers only: the average yearly return of each industry's main ETF, dividends included, from Yahoo Finance prices.
+              Best first, with the S&amp;P 500 in grey as the line to beat. A * means the ETF has less than ten years of prices.
+              {data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>
           </div>
         </div>
@@ -339,3 +327,4 @@ function IndustryMap() {
     </div>
   );
 }
+
