@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
-import { CandlestickChart, RotateCw, Rss } from "lucide-react";
+import { CandlestickChart, Globe, RotateCw, Rss } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
 import { sinceLabel } from "./funnel/since.js";
@@ -143,12 +143,12 @@ export function FunnelReader() {
 // The Funnel, rebuilt one step at a time. A row of mini tabs across the top, the open one fills
 // the page. Step one: Sources, every feed the Funnel reads.
 const TAB_KEY = "finestate.funnel.tab";
-const TABS = [{ id: "sources", name: "Sources", Icon: Rss }];
+const TABS = [{ id: "map", name: "Industry map", Icon: Globe }, { id: "sources", name: "Sources", Icon: Rss }];
 const GN = "Google News – ";
 
 export default function Funnel() {
   const [space, setSpace] = useState(held);
-  const [tab, setTabRaw] = useState(() => { try { return localStorage.getItem(TAB_KEY) || "sources"; } catch { return "sources"; } });
+  const [tab, setTabRaw] = useState(() => { try { return localStorage.getItem(TAB_KEY) || "map"; } catch { return "map"; } });
   const setTab = (t) => { setTabRaw(t); try { localStorage.setItem(TAB_KEY, t); } catch {} };
 
   useEffect(() => {
@@ -185,6 +185,7 @@ export default function Funnel() {
         ))}
       </div>
       <div>
+        {tab === "map" && <IndustryMap />}
         {tab === "sources" && <SourcesPane extra={list?.feeds || []} onAdd={list ? addFeed : null} />}
       </div>
     </div>
@@ -242,6 +243,80 @@ function SourcesPane({ extra, onAdd }) {
       <div className="border-t border-black">{group("Google News", google)}</div>
       {mine.length > 0 && <div className="border-t border-black">{group("Added here", mine)}</div>}
       {/* The add field is set aside: new feeds are added straight in the code for now. */}
+    </div>
+  );
+}
+
+// Industry map: the big global industries, fastest growing first. Size now, expected growth,
+// why, and what it may mean for their stocks. Built by Claude from a web search, kept on the
+// server for a week, then rebuilt on the next visit. The refresh icon rebuilds it now.
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+let mapHeld = null; // the parts, kept for this tab so switching tabs does not ask again
+const mapBusy = new Set();
+const STOCK_INK = { Strong: "#15803d", Moderate: "#9C7C33", Weak: "#B01E2F" };
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayOf = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+
+function IndustryMap() {
+  const [parts, setParts] = useState(mapHeld);
+  const [busy, setBusy] = useState(() => new Set(mapBusy));
+  const [err, setErr] = useState("");
+
+  const keep = (fn) => setParts((ps) => { const next = fn(ps || []); mapHeld = next; return next; });
+  const buildPart = (p) => {
+    if (mapBusy.has(p)) return;
+    mapBusy.add(p); setBusy(new Set(mapBusy)); setErr("");
+    ask("imap", { part: p })
+      .then((out) => keep((ps) => { const n = ps.slice(); n[p] = out; return n; }))
+      .catch((e) => setErr(e.message))
+      .finally(() => { mapBusy.delete(p); setBusy(new Set(mapBusy)); });
+  };
+  useEffect(() => {
+    const go = (ps) => ps.forEach((x, p) => { if (!x?.rows?.length || Date.now() - x.at > WEEK_MS) buildPart(p); });
+    if (mapHeld) { go(mapHeld); return; }
+    ask("imap").then((d) => { keep(() => d.parts); go(d.parts); }).catch((e) => setErr(e.message));
+  }, []);
+
+  const growthNum = (g) => { const m = /-?\d+(\.\d+)?/.exec(String(g || "")); return m ? parseFloat(m[0]) : 0; };
+  const rows = (parts || []).flatMap((x) => x?.rows || []).sort((a, b) => growthNum(b.growth) - growthNum(a.growth));
+  const dates = (parts || []).filter((x) => x?.at).map((x) => x.at);
+  const cols = "minmax(0,1.3fr) 64px 64px minmax(0,2.2fr) 70px minmax(0,2.2fr) 22px";
+  const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
+  const cell = "min-w-0 border-l border-[#EBDDBF] px-1.5 py-[3px] text-[11px] leading-[15px]";
+  return (
+    <div>
+      <div className="grid h-[21px] items-center border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: "#FFF4DE" }}>
+        <span className={head}>Industry</span>
+        <span className={head}>Size</span>
+        <span className={head}>Growth</span>
+        <span className={head}>Why it grows</span>
+        <span className={head}>Stocks</span>
+        <span className={head}>Why</span>
+        <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="flex justify-center disabled:opacity-40" style={{ color: ORANGE }}>
+          <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
+        </button>
+      </div>
+      {rows.map((r) => (
+        <div key={r.name} className="grid border-b border-[#EBDDBF]" style={{ gridTemplateColumns: cols }}>
+          <span className="min-w-0 px-1.5 py-[3px] text-[11px] font-bold leading-[15px]">{r.name}</span>
+          <span className={cell} title={r.year ? `Size for ${r.year}` : ""}>{r.size}</span>
+          <span className={`${cell} font-bold`}>{r.growth}</span>
+          <span className={cell}>{r.why}</span>
+          <span className={`${cell} font-bold`} style={{ color: STOCK_INK[r.stocks] || INK }}>{r.stocks}</span>
+          <span className={cell}>{r.stocksWhy}</span>
+          <span className="border-l border-[#EBDDBF]" />
+        </div>
+      ))}
+      {(busy.size > 0 || err || !rows.length) && (
+        <div className="px-1.5 py-[3px] text-[11px] leading-[15px] text-neutral-500">
+          {busy.size > 0 ? `Building ${busy.size * 5} industries from the latest figures…` : err ? <span className="text-[#B01E2F]">{err}</span> : "Loading…"}
+        </div>
+      )}
+      {dates.length > 0 && busy.size === 0 && (
+        <div className="px-1.5 py-[3px] text-[10px] leading-[15px] text-neutral-400">
+          Updated {dayOf(Math.min(...dates))}. Size is global yearly revenue. Growth is per year over the next five years.
+        </div>
+      )}
     </div>
   );
 }
