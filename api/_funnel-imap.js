@@ -1,53 +1,73 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { get, set } from "./_kv.js";
 
-// Investing: Funnel > Map. Industries ranked on real numbers only: the yearly return of each
-// industry's main ETF over the last ten years (and five), read from Yahoo Finance's public
-// monthly prices, dividends included. No AI, no estimates. Kept on the server for a day.
+// Investing: Funnel > Map. Industries ranked on real numbers: each industry's best-performing
+// ETF, by its yearly return over the last ten years (and five), dividends included, from Yahoo
+// Finance's public monthly prices. Kept for a day.
+//
+// The outlook column is the one estimate: the yearly growth a published market forecast
+// expects for the industry over the next five years, found by Claude with a web search and
+// named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
-const KEY = "fs:imap:v3";
+const KEY = "fs:imap:v6";
+const OUT_KEY = (name) => `fs:outlook:v2:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
-// One ETF per industry: the oldest, most widely held one, so it has the full ten years.
+// Several ETFs per industry; the best ten-year performer is the one shown.
 // Established industries only, nothing speculative, nothing crypto.
 export const INDUSTRIES = [
-  ["Agriculture", "MOO"],
-  ["Airlines", "JETS"],
-  ["Artificial intelligence", "AIQ"],
-  ["Autonomous and EV", "DRIV"],
-  ["Banks", "KBE"],
-  ["Biotech", "IBB"],
-  ["Cloud computing", "SKYY"],
-  ["Clean energy", "ICLN"],
-  ["Consumer discretionary", "XLY"],
-  ["Consumer staples", "XLP"],
-  ["Copper mining", "COPX"],
-  ["Cybersecurity", "CIBR"],
-  ["Data centres", "SRVR"],
-  ["Defence and aerospace", "PPA"],
-  ["E-commerce", "IBUY"],
-  ["Fintech and payments", "IPAY"],
-  ["Gold mining", "GDX"],
-  ["Healthcare", "XLV"],
-  ["Homebuilders", "ITB"],
-  ["Infrastructure", "PAVE"],
-  ["Insurance", "KIE"],
-  ["Internet", "FDN"],
-  ["Lithium and batteries", "LIT"],
-  ["Medical devices", "IHI"],
-  ["Metals and mining", "XME"],
-  ["Nuclear and uranium", "URA"],
-  ["Oil and gas", "XLE"],
-  ["Power grid", "GRID"],
-  ["Real estate", "XLRE"],
-  ["Robotics and automation", "ROBO"],
-  ["Semiconductors", "SMH"],
-  ["Software", "IGV"],
-  ["Solar", "TAN"],
-  ["Space", "UFO"],
-  ["Telecom", "IYZ"],
-  ["Transport", "IYT"],
-  ["Utilities", "XLU"],
-  ["Water", "PHO"],
+  ["Agriculture", ["MOO", "VEGI"]],
+  ["Airlines", ["JETS"]],
+  ["Artificial intelligence", ["AIQ", "BOTZ"]],
+  ["Autonomous and EV", ["DRIV", "IDRV", "KARS"]],
+  ["Banks", ["KBE", "KRE"]],
+  ["Biotech", ["IBB", "XBI", "FBT"]],
+  ["Brokers and exchanges", ["IAI"]],
+  ["Casinos and leisure", ["BJK", "PEJ"]],
+  ["Cloud computing", ["SKYY", "CLOU", "WCLD"]],
+  ["Clean energy", ["ICLN", "QCLN", "PBW"]],
+  ["Consumer discretionary", ["XLY", "VCR"]],
+  ["Consumer staples", ["XLP", "VDC"]],
+  ["Copper mining", ["COPX"]],
+  ["Cybersecurity", ["CIBR", "HACK", "BUG"]],
+  ["Data centres", ["SRVR"]],
+  ["Defence and aerospace", ["PPA", "ITA", "XAR"]],
+  ["Communication services", ["XLC", "VOX"]],
+  ["E-commerce", ["IBUY", "ONLN"]],
+  ["Financials", ["XLF", "VFH"]],
+  ["Fintech and payments", ["IPAY", "FINX", "ARKF"]],
+  ["Gold mining", ["GDX", "GDXJ", "RING"]],
+  ["Healthcare", ["XLV", "VHT"]],
+  ["Healthcare providers", ["IHF"]],
+  ["Homebuilders", ["ITB", "XHB"]],
+  ["Industrials", ["XLI", "VIS"]],
+  ["Infrastructure", ["PAVE", "IGF"]],
+  ["Insurance", ["KIE", "IAK"]],
+  ["Internet", ["FDN", "PNQI"]],
+  ["Lithium and batteries", ["LIT", "BATT"]],
+  ["Materials", ["XLB", "VAW"]],
+  ["Medical devices", ["IHI", "XHE"]],
+  ["Metals and mining", ["XME", "PICK"]],
+  ["Nuclear and uranium", ["URA", "NLR", "URNM"]],
+  ["Oil and gas", ["XLE", "VDE", "XOP"]],
+  ["Pharma", ["IHE", "PJP", "XPH"]],
+  ["Power grid", ["GRID"]],
+  ["Quantum and machine learning", ["QTUM"]],
+  ["Real estate", ["XLRE", "VNQ"]],
+  ["Retail", ["XRT"]],
+  ["Robotics and automation", ["ROBO", "ARKQ", "BOTZ"]],
+  ["Semiconductors", ["SMH", "SOXX", "PSI", "XSD"]],
+  ["Software", ["IGV", "XSW"]],
+  ["Solar", ["TAN"]],
+  ["Silver mining", ["SIL", "SILJ"]],
+  ["Space", ["UFO", "ARKX"]],
+  ["Steel", ["SLX"]],
+  ["Technology", ["XLK", "VGT"]],
+  ["Telecom", ["IYZ"]],
+  ["Transport", ["IYT", "XTN"]],
+  ["Utilities", ["XLU", "VPU"]],
+  ["Video games", ["ESPO", "HERO"]],
+  ["Water", ["PHO", "FIW", "CGW"]],
 ];
 
 async function history(ticker) {
@@ -71,27 +91,99 @@ async function history(ticker) {
   return { y10: all.pct, years: all.yrs, y5: five ? five.pct : null };
 }
 
-async function build() {
-  const rows = await Promise.all(
-    INDUSTRIES.map(async ([name, etf]) => {
-      try { const h = await history(etf); return h ? { name, etf, ...h } : null; } catch { return null; }
-    })
-  );
+// The best ETF of an industry: the highest return among those with at least eight years of
+// prices; only if none has them, the best of the rest.
+async function best(name, tickers) {
+  const got = (await Promise.all(tickers.map(async (t) => { try { const h = await history(t); return h ? { etf: t, ...h } : null; } catch { return null; } }))).filter(Boolean);
+  if (!got.length) return null;
+  const full = got.filter((g) => g.years >= 8);
+  const pick = (full.length ? full : got).sort((a, b) => b.y10 - a.y10)[0];
+  return { name, ...pick };
+}
+
+async function buildReturns() {
+  const rows = await Promise.all(INDUSTRIES.map(([name, tickers]) => best(name, tickers)));
   let spy = null;
   try { spy = await history("SPY"); } catch {}
   return { at: Date.now(), rows: rows.filter(Boolean), spy };
 }
 
-export default async function handler(req, res) {
-  // GET: the kept table, built first if there is none or it is a day old. POST: rebuild now.
-  if (req.method !== "POST") {
-    try {
-      const kept = await get(KEY);
-      if (kept) { const d = JSON.parse(kept); if (Date.now() - d.at < DAY * 1000) { res.status(200).json(d); return; } }
-    } catch {}
+// ---- Outlook ----
+const OUTLOOK = `For each industry you are given, search the web for published forecasts of
+how fast that industry's global market is expected to grow per year: one over
+roughly the next five years and, where one exists, one over roughly the next
+ten (a CAGR from a research firm, bank or industry body). Use only figures you
+actually find in your search, never your own guess.
+
+For each industry give:
+- "name": exactly as given.
+- "growth": the forecast yearly growth as a percent, like "9.4%". If sources
+  differ, give the middle of them. If you find nothing, "".
+- "source": the publisher of the figure, short, like "Grand View Research".
+- "period": the forecast years, like "2025-2030".
+- "growth10", "source10", "period10": the same for a forecast running about
+  ten years, like "2025-2035". "" for all three if none is found.
+
+Return JSON only: {"rows":[{"name":"...","growth":"9.4%","source":"...","period":"2025-2030","growth10":"8.1%","source10":"...","period10":"2025-2035"}]}`;
+
+function lastJson(text) {
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b < a) return null;
+  try { return JSON.parse(text.slice(a, b + 1)); } catch { return null; }
+}
+
+async function buildOutlook(names) {
+  const client = new Anthropic();
+  const turns = [{ role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nThe industries:\n${names.join("\n")}` }];
+  const started = Date.now();
+  let msg;
+  for (let i = 0; i < 3; i++) {
+    msg = await client.messages.create({
+      model: "claude-sonnet-5-5",
+      max_tokens: 3000,
+      output_config: { effort: "low" },
+      system: OUTLOOK,
+      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }],
+      messages: turns,
+    });
+    if (msg.stop_reason !== "pause_turn" || Date.now() - started > 40000) break;
+    turns.push({ role: "assistant", content: msg.content });
   }
-  const out = await build();
-  if (!out.rows.length) { res.status(502).json({ error: "Yahoo Finance did not answer. Try again in a moment." }); return; }
-  try { await set(KEY, JSON.stringify(out), DAY * 7); } catch {}
-  res.status(200).json(out);
+  const got = lastJson(msg.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
+  const rows = Array.isArray(got?.rows) ? got.rows.filter((r) => r && r.name) : [];
+  if (!rows.length) throw new Error("No outlook came back");
+  return rows.map((r) => ({ ...r, at: Date.now() }));
+}
+
+const NAMES = INDUSTRIES.map(([n]) => n);
+
+export default async function handler(req, res) {
+  // POST {outlook: [names]}: find the published forecasts for up to five industries now.
+  if (req.method === "POST" && Array.isArray(req.body?.outlook)) {
+    const names = req.body.outlook.filter((n) => NAMES.includes(n)).slice(0, 5);
+    if (!names.length) { res.status(400).json({ error: "No known industries" }); return; }
+    try {
+      const rows = await buildOutlook(names);
+      await Promise.all(rows.filter((r) => NAMES.includes(r.name)).map((r) => set(OUT_KEY(r.name), JSON.stringify(r), DAY * 60).catch(() => {})));
+      res.status(200).json({ rows });
+    } catch (e) {
+      res.status(502).json({ error: e.message || "Claude could not find the outlook" });
+    }
+    return;
+  }
+
+  // GET: the returns (built first if missing or a day old) and every outlook kept.
+  // POST with nothing: read the prices again now.
+  let data = null;
+  if (req.method !== "POST") {
+    try { const kept = await get(KEY); if (kept) { const d = JSON.parse(kept); if (Date.now() - d.at < DAY * 1000) data = d; } } catch {}
+  }
+  if (!data) {
+    data = await buildReturns();
+    if (!data.rows.length) { res.status(502).json({ error: "Yahoo Finance did not answer. Try again in a moment." }); return; }
+    try { await set(KEY, JSON.stringify(data), DAY * 7); } catch {}
+  }
+  const outlook = {};
+  await Promise.all(NAMES.map(async (n) => { try { const k = await get(OUT_KEY(n)); if (k) outlook[n] = JSON.parse(k); } catch {} }));
+  res.status(200).json({ ...data, outlook });
 }

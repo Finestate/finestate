@@ -246,58 +246,97 @@ function SourcesPane({ extra, onAdd }) {
   );
 }
 
-// Map: industries ranked on real numbers only, the yearly return of each industry's main ETF
-// over ten years (and five), dividends included. The server reads Yahoo Finance and keeps the
-// table for a day. A copy is kept in this browser so a refresh shows it at once.
-const MAP_COPY = "finestate.funnel.map.v3";
+// Map: industries ranked on real numbers, each by its best-performing ETF's yearly return
+// over ten years (and five), dividends included. Only those beating the S&P 500, plus any a
+// published forecast expects to grow 15% a year or more. The server reads Yahoo Finance
+// (kept a day) and the forecasts (kept 60 days). A copy here shows the table at once.
+const MAP_COPY = "finestate.funnel.map.v6";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
+const outBusy = new Set();
+const BIG_GROWTH = 15;
+const OUT_DAYS = 60;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
 const pct = (v) => (v == null ? "" : `${v.toFixed(1)}%`);
+const num = (g) => { const m = /-?\d+(\.\d+)?/.exec(String(g || "")); return m ? parseFloat(m[0]) : null; };
 
 function IndustryMap() {
   const [data, setData] = useState(mapHeld);
   const [busy, setBusy] = useState(false);
+  const [outN, setOutN] = useState(outBusy.size);
   const [err, setErr] = useState("");
   const [about, setAbout] = useState(false);
-  const keep = (d) => { mapHeld = d; setData(d); try { localStorage.setItem(MAP_COPY, JSON.stringify(d)); } catch {} };
+  const keep = (fn) => setData((d) => { const next = fn(d); mapHeld = next; try { localStorage.setItem(MAP_COPY, JSON.stringify(next)); } catch {} return next; });
+
+  // Forecasts for every industry missing one (or 60 days old), five at a time, three at once.
+  const fetchOutlook = (d) => {
+    const old = Date.now() - OUT_DAYS * 864e5;
+    const need = (d?.rows || []).map((r) => r.name).filter((n) => !outBusy.has(n) && !(d.outlook?.[n]?.at > old));
+    const batches = [];
+    for (let i = 0; i < need.length; i += 5) batches.push(need.slice(i, i + 5));
+    batches.forEach((b) => b.forEach((n) => outBusy.add(n)));
+    setOutN(outBusy.size);
+    let next = 0;
+    const run = () => {
+      const b = batches[next++];
+      if (!b) return;
+      ask("imap", { outlook: b })
+        .then((o) => keep((cur) => ({ ...cur, outlook: { ...(cur?.outlook || {}), ...Object.fromEntries(o.rows.map((r) => [r.name, r])) } })))
+        .catch((e) => setErr(e.message))
+        .finally(() => { b.forEach((n) => outBusy.delete(n)); setOutN(outBusy.size); run(); });
+    };
+    run(); run(); run();
+  };
   const load = (rebuild) => {
     setBusy(true); setErr("");
-    ask("imap", rebuild ? {} : undefined).then(keep).catch((e) => setErr(e.message)).finally(() => setBusy(false));
+    ask("imap", rebuild ? {} : undefined)
+      .then((d) => { keep(() => d); fetchOutlook(d); })
+      .catch((e) => setErr(e.message))
+      .finally(() => setBusy(false));
   };
   useEffect(() => { if (!mapFetched) { mapFetched = true; load(false); } }, []);
 
-  const rows = (data?.rows || []).filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name)).slice().sort((a, b) => b.y10 - a.y10);
   const spy = data?.spy;
+  const out = data?.outlook || {};
+  const rows = (data?.rows || [])
+    .filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name))
+    .filter((r) => !spy || r.y10 > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
+    .sort((a, b) => b.y10 - a.y10);
   const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px]";
-  const cols = "220px 60px 70px 70px 1fr";
-  const line = (r, bench) => (
-    <div key={r.name} className="grid h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]" style={{ gridTemplateColumns: cols, backgroundColor: bench ? "#F3F3F3" : undefined }}>
-      <span className={`flex min-w-0 items-center border-r border-black px-1.5 ${bench ? "font-bold" : ""}`}><span className="truncate">{r.name}</span></span>
-      <span className="flex items-center border-r border-black px-1.5">{r.etf}</span>
-      <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `Only ${r.years} years of prices` : ""}>{pct(r.y10)}{r.years < 9.5 ? "*" : ""}</span>
-      <span className="flex items-center justify-end border-r border-black px-1.5">{pct(r.y5)}</span>
-      <span />
-    </div>
-  );
+  const cols = "220px 60px 70px 70px 84px 84px 1fr";
+  const line = (r, bench) => {
+    const o = out[r.name];
+    return (
+      <div key={r.name} className="grid h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]" style={{ gridTemplateColumns: cols, backgroundColor: bench ? "#F3F3F3" : undefined }}>
+        <span className={`flex min-w-0 items-center border-r border-black px-1.5 ${bench ? "font-bold" : ""}`}><span className="truncate">{r.name}</span></span>
+        <span className="flex items-center border-r border-black px-1.5">{r.etf}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `Only ${r.years} years of prices` : ""}>{pct(r.y10)}{r.years < 9.5 ? "*" : ""}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5">{pct(r.y5)}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source ? `${o.source}${o.period ? `, ${o.period}` : ""}` : ""}>{bench ? "" : o ? o.growth || "–" : outN ? "…" : ""}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source10 ? `${o.source10}${o.period10 ? `, ${o.period10}` : ""}` : ""}>{bench ? "" : o ? o.growth10 || "–" : outN ? "…" : ""}</span>
+        <span />
+      </div>
+    );
+  };
   // The S&P 500 sits in its place in the list, greyed, as the line to beat.
   const list = [];
   let spyIn = false;
+  const bench = spy && { name: "S&P 500 (benchmark)", etf: "SPY", ...spy };
   rows.forEach((r) => {
-    if (spy && !spyIn && r.y10 < spy.y10) { list.push(line({ name: "S&P 500 (benchmark)", etf: "SPY", ...spy }, true)); spyIn = true; }
+    if (bench && !spyIn && r.y10 < spy.y10) { list.push(line(bench, true)); spyIn = true; }
     list.push(line(r));
   });
-  if (spy && !spyIn && rows.length) list.push(line({ name: "S&P 500 (benchmark)", etf: "SPY", ...spy }, true));
+  if (bench && !spyIn && rows.length) list.push(line(bench, true));
   return (
     <div>
       <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>
-        Industries by 10-year return
+        Industries beating the market
         <button onClick={() => setAbout(true)} title="What this is" className="ml-auto mr-2 text-neutral-500 hover:text-amber-500">
           <Lightbulb size={12} strokeWidth={2.25} />
         </button>
         <button onClick={() => load(true)} disabled={busy} title="Read the latest prices now" className="disabled:opacity-40" style={{ color: ORANGE }}>
-          <RotateCw size={11} strokeWidth={2.5} className={busy ? "animate-spin" : ""} />
+          <RotateCw size={11} strokeWidth={2.5} className={busy || outN ? "animate-spin" : ""} />
         </button>
       </div>
       <div className="grid h-[21px] border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: "#FFF4DE" }}>
@@ -305,6 +344,8 @@ function IndustryMap() {
         <span className={`${head} flex items-center border-r border-black`}>ETF</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>10 yr</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>5 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Next 5 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Next 10 yr</span>
         <span />
       </div>
       {list}
@@ -317,9 +358,9 @@ function IndustryMap() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
             <p>
-              Real numbers only: the average yearly return of each industry's main ETF, dividends included, from Yahoo Finance prices.
-              Best first, with the S&amp;P 500 in grey as the line to beat. A * means the ETF has less than ten years of prices.
-              {data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
+              Industries whose best ETF beat the S&amp;P 500 over ten years, plus any a published forecast expects to grow 15% a year or more over the next five or ten years.
+              10 YR and 5 YR are real average yearly returns, dividends included. NEXT 5 YR and NEXT 10 YR are published yearly growth forecasts for the industry; hover for the source. A dash means no forecast was found.
+              A * means less than ten years of prices.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>
           </div>
         </div>
@@ -327,4 +368,3 @@ function IndustryMap() {
     </div>
   );
 }
-
