@@ -202,17 +202,24 @@ function SourcesPane({ extra, onAdd }) {
   }, []);
   const byName = (a, b) => a.source.localeCompare(b.source, undefined, { sensitivity: "base" });
   const news = (builtIn || []).filter((f) => !f.source.startsWith(GN)).sort(byName);
-  const google = (builtIn || []).filter((f) => f.source.startsWith(GN)).map((f) => ({ ...f, source: f.source.slice(GN.length) })).sort(byName);
-  const mine = extra.map((url) => ({ url, source: url.replace(/^https?:\/\/(www\.)?/, "") }));
+  // A Google News search added here shows by its words, in the Google News group.
+  const words = (u) => { const m = /^https:\/\/news\.google\.com\/rss\/search\?q=([^&]*)/.exec(u); return m ? decodeURIComponent(m[1].replace(/\+/g, " ")).replace(/ when:\w+$/, "") : null; };
+  const google = [
+    ...(builtIn || []).filter((f) => f.source.startsWith(GN)).map((f) => ({ ...f, source: f.source.slice(GN.length) })),
+    ...extra.filter(words).map((url) => ({ url, source: words(url) })),
+  ].sort(byName);
+  const mine = extra.filter((u) => !words(u)).map((url) => ({ url, source: url.replace(/^https?:\/\/(www\.)?/, "") }));
   const submit = (e) => {
     e.preventDefault();
     let url = draft.trim();
     if (!url || !onAdd) return;
-    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    // Plain words, like "lithium mining", become a Google News search feed for them.
+    if (/\s/.test(url) || !/\./.test(url)) url = `https://news.google.com/rss/search?q=${encodeURIComponent(url).replace(/%20/g, "+")}+when:1d&hl=en-GB&gl=GB&ceid=GB:en`;
+    else if (!/^https?:\/\//i.test(url)) url = "https://" + url;
     // Already in the list, by its address with or without www and a trailing slash.
     const bare = (u) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
     const hit = [...(builtIn || []), ...extra.map((u) => ({ url: u, source: u }))].find((f) => bare(f.url) === bare(url));
-    if (hit) { setFlag(`Already in the list: ${hit.source.replace(/^https?:\/\/(www\.)?/, "")}`); return; }
+    if (hit) { setFlag(`Already in the list: ${words(hit.url) || hit.source.replace(/^https?:\/\/(www\.)?/, "")}`); return; }
     onAdd(url);
     setDraft("");
     setFlag("");
@@ -235,7 +242,7 @@ function SourcesPane({ extra, onAdd }) {
       <div className="border-t border-black">{group("Google News", google)}</div>
       {mine.length > 0 && <div className="border-t border-black">{group("Added here", mine)}</div>}
       <form onSubmit={submit} className="flex h-[21px] items-center gap-2 border-t border-black px-1.5">
-        <input value={draft} onChange={(e) => { setDraft(e.target.value); setFlag(""); }} placeholder="Add a feed URL" className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-neutral-400" />
+        <input value={draft} onChange={(e) => { setDraft(e.target.value); setFlag(""); }} placeholder="Add a feed link, or words for a Google News feed" className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-neutral-400" />
         {flag && <span className="shrink-0 text-[11px] font-bold text-[#B01E2F]">{flag}</span>}
         <button type="submit" className="text-[11px] font-bold uppercase tracking-[0.06em]" style={{ color: "#C1440E" }}>Add</button>
       </form>
