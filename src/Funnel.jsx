@@ -176,7 +176,7 @@ export default function Funnel() {
           <button
             key={id}
             onClick={() => setTab(id)}
-            className="flex items-center gap-1 border-r border-black px-2 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]"
+            className="flex w-[130px] items-center justify-center gap-1 border-r border-black px-2 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]"
             style={{ backgroundColor: tab === id ? "#fff" : "transparent" }}
           >
             <Icon size={11} strokeWidth={2.5} style={{ color: ORANGE }} />
@@ -282,7 +282,9 @@ function IndustryMap() {
   const dates = (parts || []).filter((x) => x?.at).map((x) => x.at);
   const cols = "minmax(0,1.3fr) 64px 64px minmax(0,2.2fr) 70px minmax(0,2.2fr) 22px";
   const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
-  const cell = "min-w-0 border-l border-[#EBDDBF] px-1.5 py-[3px] text-[11px] leading-[15px]";
+  const cell = "flex min-w-0 items-center border-l border-[#EBDDBF] px-1.5 text-[11px] leading-[15px]";
+  // Every row one line, 21px; a long line ends in … and shows in full on hover.
+  const fit = (t) => <span className="truncate" title={t}>{t}</span>;
   return (
     <div>
       <div className="grid h-[21px] items-center border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: "#FFF4DE" }}>
@@ -297,13 +299,13 @@ function IndustryMap() {
         </button>
       </div>
       {rows.map((r) => (
-        <div key={r.name} className="grid border-b border-[#EBDDBF]" style={{ gridTemplateColumns: cols }}>
-          <span className="min-w-0 px-1.5 py-[3px] text-[11px] font-bold leading-[15px]">{r.name}</span>
+        <div key={r.name} className="grid h-[21px] border-b border-[#EBDDBF]" style={{ gridTemplateColumns: cols }}>
+          <span className="flex min-w-0 items-center px-1.5 text-[11px] font-bold leading-[15px]">{fit(r.name)}</span>
           <span className={cell} title={r.year ? `Size for ${r.year}` : ""}>{r.size}</span>
           <span className={`${cell} font-bold`}>{r.growth}</span>
-          <span className={cell}>{r.why}</span>
+          <span className={cell}>{fit(r.why)}</span>
           <span className={`${cell} font-bold`} style={{ color: STOCK_INK[r.stocks] || INK }}>{r.stocks}</span>
-          <span className={cell}>{r.stocksWhy}</span>
+          <span className={cell}>{fit(r.stocksWhy)}</span>
           <span className="border-l border-[#EBDDBF]" />
         </div>
       ))}
