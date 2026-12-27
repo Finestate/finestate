@@ -285,18 +285,21 @@ function IndustryMap() {
   const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
   return (
     <div>
+      {/* The industry column has its own line on the right; more columns come later. */}
       <div className="flex h-[21px] items-center border-b border-black pr-1.5" style={{ backgroundColor: "#FFF4DE" }}>
-        <span className={head}>Industry</span>
-        <button onClick={() => setAbout(true)} title="What this is" className="text-neutral-400 hover:text-amber-500">
-          <Lightbulb size={12} strokeWidth={2.25} />
-        </button>
+        <span className="flex h-full w-[220px] shrink-0 items-center gap-1 border-r border-black">
+          <span className={head}>Industry</span>
+          <button onClick={() => setAbout(true)} title="What this is" className="text-neutral-400 hover:text-amber-500">
+            <Lightbulb size={12} strokeWidth={2.25} />
+          </button>
+        </span>
         <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="ml-auto disabled:opacity-40" style={{ color: ORANGE }}>
           <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
         </button>
       </div>
       {rows.map((r) => (
-        <div key={r.name} className="flex h-[21px] items-center border-b border-[#EBDDBF] px-1.5 text-[11px] leading-[15px]">
-          <span className="truncate">{r.name}</span>
+        <div key={r.name} className="flex h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]">
+          <span className="flex w-[220px] shrink-0 items-center border-r border-black px-1.5"><span className="truncate">{r.name}</span></span>
         </div>
       ))}
       {(busy.size > 0 || err || !rows.length) && (
