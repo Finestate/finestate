@@ -176,7 +176,7 @@ export default function Funnel() {
           <button
             key={id}
             onClick={() => setTab(id)}
-            className="flex h-[21px] w-[130px] items-center justify-center gap-1 border border-black px-2 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]"
+            className="flex h-[21px] w-[130px] items-center justify-center gap-1 border border-black px-2 text-[11px] font-bold uppercase leading-[15px]"
             style={{ backgroundColor: tab === id ? BAR_BG : "#fff" }}
           >
             <Icon size={11} strokeWidth={2.5} style={{ color: ORANGE }} />
@@ -225,7 +225,7 @@ function SourcesPane({ extra, onAdd }) {
     setDraft("");
     setFlag("");
   };
-  const bar = "flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
+  const bar = "flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]";
   const group = (title, feeds) => (
     <div key={title}>
       <div className={bar} style={{ backgroundColor: "#FFF4DE" }}>{title}</div>
@@ -295,12 +295,12 @@ function IndustryMap() {
   const rows = (parts || []).flatMap((x) => x?.rows || []).sort((a, b) => growthNum(b.growth) - growthNum(a.growth));
   const dates = (parts || []).filter((x) => x?.at).map((x) => x.at);
   // Only the industry column for now; the other figures still come back and are kept, hidden.
-  const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
+  const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px]";
   return (
     <div>
       {/* The title bar on top, with the refresh icon. Then each group: its bar, the column
           headings repeated under it, then its industries, fastest growing first. */}
-      <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]" style={{ backgroundColor: BAR_BG }}>
+      <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>
         Industry map
         <button onClick={() => setAbout(true)} title="What this is" className="ml-auto mr-2 text-neutral-500 hover:text-amber-500">
           <Lightbulb size={12} strokeWidth={2.25} />
@@ -327,12 +327,12 @@ function IndustryMap() {
       )}
       {about && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
-          <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[12px] leading-[17px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[11px] leading-[15px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
             <p>Potential hypergrowth industries, A to Z.</p>
             <p className="mt-2">Claude builds this list from a web search of the latest market figures. It is kept for a week, then rebuilt by itself. The refresh icon rebuilds it now.</p>
             {dates.length > 0 && <p className="mt-2 text-neutral-500">Last updated {dayOf(Math.min(...dates))}.</p>}
             <div className="mt-3 flex justify-end">
-              <button onClick={() => setAbout(false)} className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#C1440E]">Close</button>
+              <button onClick={() => setAbout(false)} className="text-[11px] font-bold uppercase text-[#C1440E]">Close</button>
             </div>
           </div>
         </div>
