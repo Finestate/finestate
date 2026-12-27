@@ -9,7 +9,7 @@ import { get, set } from "./_kv.js";
 // expects for the industry over the next five years, found by Claude with a web search and
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
-const KEY = "fs:imap:v12";
+const KEY = "fs:imap:v14";
 const OUT_KEY = (name) => `fs:outlook:v6:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
