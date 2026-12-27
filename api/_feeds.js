@@ -2,7 +2,6 @@
 // Grouped only so the list stays readable; the route treats them as one pile.
 export const FEEDS = [
   // Wires and broad world desks
-  { source: "AP", url: "https://feedx.net/rss/ap.xml" },
   { source: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss/all.xml" },
   { source: "BBC", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
   { source: "BBC Business", url: "https://feeds.bbci.co.uk/news/business/rss.xml" },
@@ -28,14 +27,12 @@ export const FEEDS = [
   // Conflict and defence
   { source: "Breaking Defense", url: "https://breakingdefense.com/feed/" },
   { source: "Defense News", url: "https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml" },
-  { source: "Kyiv Independent", url: "https://kyivindependent.com/feed/" },
   { source: "War on the Rocks", url: "https://warontherocks.com/feed/" },
 
   // Energy, resources, shipping, trade
   { source: "Mining.com", url: "https://www.mining.com/feed/" },
   { source: "OilPrice", url: "https://oilprice.com/rss/main" },
   { source: "Splash 247", url: "https://splash247.com/feed/" },
-  { source: "World Bank", url: "https://www.worldbank.org/en/news/all?format=rss" },
 
   // Technology and semiconductors
   { source: "EE Times", url: "https://www.eetimes.com/feed/" },
@@ -59,7 +56,6 @@ export const FEEDS = [
   { source: "Google News", url: "https://news.google.com/rss" },
   { source: "Handelsblatt", url: "https://www.handelsblatt.com/contentexport/feed/schlagzeilen" },
   { source: "Independent", url: "https://www.independent.co.uk/news/world/rss" },
-  { source: "Markets Insider", url: "https://markets.businessinsider.com/rss/news" },
   { source: "MarketWatch", url: "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
   { source: "Mirror", url: "https://www.mirror.co.uk/news/?service=rss" },
   { source: "Mother Jones", url: "https://www.motherjones.com/feed/" },
@@ -75,7 +71,6 @@ export const FEEDS = [
   { source: "The Moscow Times", url: "https://www.themoscowtimes.com/rss/news" },
   { source: "The Motley Fool", url: "https://www.fool.com/feeds/index.aspx" },
   { source: "The Seattle Times", url: "https://www.seattletimes.com/feed/" },
-  { source: "The Sun", url: "https://www.thesun.co.uk/feed/" },
   { source: "TheStreet", url: "https://www.thestreet.com/.rss/full/" },
   { source: "Time", url: "https://time.com/feed/" },
   { source: "TZ München", url: "https://www.tz.de/rssfeed.rdf" },
