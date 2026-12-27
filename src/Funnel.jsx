@@ -305,7 +305,7 @@ function IndustryMap() {
     .filter((r) => !spy || r.y10 > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
     .sort((a, b) => b.y10 - a.y10);
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
-  const cols = "220px 110px 110px 110px 100px 100px 1fr";
+  const cols = "220px 110px 110px 110px 140px 140px 1fr";
   const line = (r, bench) => {
     const o = out[r.name];
     return (
@@ -345,8 +345,8 @@ function IndustryMap() {
         <span className={`${head} flex items-center border-r border-black`}>ETF reference</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Past 10 yr ETF</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Past 5 yr ETF</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>Future 5 yr</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>Future 10 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Future 5 yr stocks</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Future 10 yr stocks</span>
         <span />
       </div>
       {list}
@@ -360,7 +360,7 @@ function IndustryMap() {
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
             <p>
               Industries whose best ETF beat the S&amp;P 500 over ten years, plus any expected to grow earnings or returns 15% a year or more.
-              PAST 10 YR ETF and PAST 5 YR ETF are the real average yearly returns of the reference ETF, dividends included. FUTURE 5 YR and FUTURE 10 YR are estimates for the industry as a whole, not the ETF: expected average yearly stock growth, based on published forecasts and outlooks. Hover to see what each rests on.
+              PAST 10 YR ETF and PAST 5 YR ETF are the real average yearly returns of the reference ETF, dividends included. FUTURE 5 YR STOCKS and FUTURE 10 YR STOCKS are estimates for the industry as a whole, not the ETF: expected average yearly stock growth, based on published forecasts and outlooks. Hover to see what each rests on.
               A * means less than ten years of prices.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>
           </div>
