@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
-import { CandlestickChart, Globe, RotateCw, Rss } from "lucide-react";
+import { CandlestickChart, Globe, Lightbulb, RotateCw, Rss } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
 import { sinceLabel } from "./funnel/since.js";
@@ -261,6 +261,7 @@ function IndustryMap() {
   const [parts, setParts] = useState(mapHeld);
   const [busy, setBusy] = useState(() => new Set(mapBusy));
   const [err, setErr] = useState("");
+  const [about, setAbout] = useState(false);
 
   const keep = (fn) => setParts((ps) => { const next = fn(ps || []); mapHeld = next; return next; });
   const buildPart = (p) => {
@@ -280,43 +281,39 @@ function IndustryMap() {
   const growthNum = (g) => { const m = /-?\d+(\.\d+)?/.exec(String(g || "")); return m ? parseFloat(m[0]) : 0; };
   const rows = (parts || []).flatMap((x) => x?.rows || []).sort((a, b) => growthNum(b.growth) - growthNum(a.growth));
   const dates = (parts || []).filter((x) => x?.at).map((x) => x.at);
-  const cols = "minmax(0,1.3fr) 64px 64px minmax(0,2.2fr) 70px minmax(0,2.2fr) 22px";
+  // Only the industry column for now; the other figures still come back and are kept, hidden.
   const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
-  const cell = "flex min-w-0 items-center border-l border-[#EBDDBF] px-1.5 text-[11px] leading-[15px]";
-  // Every row one line, 21px; a long line ends in … and shows in full on hover.
-  const fit = (t) => <span className="truncate" title={t}>{t}</span>;
   return (
     <div>
-      <div className="grid h-[21px] items-center border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: "#FFF4DE" }}>
+      <div className="flex h-[21px] items-center border-b border-black pr-1.5" style={{ backgroundColor: "#FFF4DE" }}>
         <span className={head}>Industry</span>
-        <span className={head}>Size</span>
-        <span className={head}>Growth</span>
-        <span className={head}>Why it grows</span>
-        <span className={head}>Stocks</span>
-        <span className={head}>Why</span>
-        <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="flex justify-center disabled:opacity-40" style={{ color: ORANGE }}>
+        <button onClick={() => setAbout(true)} title="What this is" className="text-neutral-400 hover:text-amber-500">
+          <Lightbulb size={12} strokeWidth={2.25} />
+        </button>
+        <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="ml-auto disabled:opacity-40" style={{ color: ORANGE }}>
           <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
         </button>
       </div>
       {rows.map((r) => (
-        <div key={r.name} className="grid h-[21px] border-b border-[#EBDDBF]" style={{ gridTemplateColumns: cols }}>
-          <span className="flex min-w-0 items-center px-1.5 text-[11px] font-bold leading-[15px]">{fit(r.name)}</span>
-          <span className={cell} title={r.year ? `Size for ${r.year}` : ""}>{r.size}</span>
-          <span className={`${cell} font-bold`}>{r.growth}</span>
-          <span className={cell}>{fit(r.why)}</span>
-          <span className={`${cell} font-bold`} style={{ color: STOCK_INK[r.stocks] || INK }}>{r.stocks}</span>
-          <span className={cell}>{fit(r.stocksWhy)}</span>
-          <span className="border-l border-[#EBDDBF]" />
+        <div key={r.name} className="flex h-[21px] items-center border-b border-[#EBDDBF] px-1.5 text-[11px] font-bold leading-[15px]">
+          <span className="truncate">{r.name}</span>
         </div>
       ))}
       {(busy.size > 0 || err || !rows.length) && (
-        <div className="px-1.5 py-[3px] text-[11px] leading-[15px] text-neutral-500">
+        <div className="flex h-[21px] items-center px-1.5 text-[11px] leading-[15px] text-neutral-500">
           {busy.size > 0 ? `Building ${busy.size * 5} industries from the latest figures…` : err ? <span className="text-[#B01E2F]">{err}</span> : "Loading…"}
         </div>
       )}
-      {dates.length > 0 && busy.size === 0 && (
-        <div className="px-1.5 py-[3px] text-[10px] leading-[15px] text-neutral-400">
-          Updated {dayOf(Math.min(...dates))}. Size is global yearly revenue. Growth is per year over the next five years.
+      {about && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
+          <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[12px] leading-[17px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
+            <p>The big global industries, fastest growing first.</p>
+            <p className="mt-2">Claude builds this list from a web search of the latest market figures. It is kept for a week, then rebuilt by itself. The refresh icon rebuilds it now.</p>
+            {dates.length > 0 && <p className="mt-2 text-neutral-500">Last updated {dayOf(Math.min(...dates))}.</p>}
+            <div className="mt-3 flex justify-end">
+              <button onClick={() => setAbout(false)} className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#C1440E]">Close</button>
+            </div>
+          </div>
         </div>
       )}
     </div>
