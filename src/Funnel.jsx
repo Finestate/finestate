@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
 // The feed list ships with the page itself, so the Sources tab shows at once.
 import { FEEDS } from "../api/_feeds.js";
-import { CandlestickChart, Lightbulb, RotateCw, Rss, TrendingUp } from "lucide-react";
+import { Brain, CandlestickChart, Crosshair, Lightbulb, RotateCw, Rss, TrendingUp } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
 import { sinceLabel } from "./funnel/since.js";
@@ -145,7 +145,16 @@ export function FunnelReader() {
 // The Funnel, rebuilt one step at a time. A row of mini tabs across the top, the open one fills
 // the page. Step one: Sources, every feed the Funnel reads.
 const TAB_KEY = "finestate.funnel.tab";
-const TABS = [{ id: "sources", name: "Sources", Icon: Rss }, { id: "map", name: "Industry returns", Icon: TrendingUp }];
+const TABS = [
+  { id: "sources", name: "Sources", Icon: Rss },
+  { id: "map", name: "Industry returns", Icon: TrendingUp },
+  { id: "intel", name: "Intelligence analysis", Icon: Brain },
+  { id: "picks", name: "Investment picking", Icon: Crosshair },
+];
+// A tab still to be built: just its title bar for now.
+const Empty = ({ title }) => (
+  <div className="flex h-[21px] items-center px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>{title}</div>
+);
 const GN = "Google News – ";
 
 export default function Funnel() {
@@ -178,7 +187,7 @@ export default function Funnel() {
           <button
             key={id}
             onClick={() => setTab(id)}
-            className="flex h-[21px] w-[150px] items-center justify-center gap-1 border border-black px-2 text-[11px] font-bold uppercase leading-[15px]"
+            className="flex h-[21px] w-[170px] items-center justify-center gap-1 border border-black px-2 text-[11px] font-bold uppercase leading-[15px]"
             style={{ backgroundColor: tab === id ? BAR_BG : "#fff" }}
           >
             <Icon size={11} strokeWidth={2.5} style={{ color: ORANGE }} />
@@ -188,6 +197,8 @@ export default function Funnel() {
       </div>
       <div className="border border-black bg-white">
         {tab === "map" && <IndustryMap />}
+        {tab === "intel" && <Empty title="Intelligence analysis" />}
+        {tab === "picks" && <Empty title="Investment picking" />}
         {tab === "sources" && <SourcesPane extra={list?.feeds || []} onAdd={list ? addFeed : null} />}
       </div>
     </div>
