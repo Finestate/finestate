@@ -255,6 +255,36 @@ let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) ||
 let mapFetched = false;
 const outBusy = new Set();
 const BIG_GROWTH = 12;
+// A short line on what each industry is and what drives it.
+const DETAILS = {
+  "Artificial intelligence": "Companies building and selling AI, from models to the software that uses them",
+  "Autonomous and EV": "Electric cars, self-driving tech and the parts and software behind them",
+  "Biotech": "Drug developers using biology and genetics for new treatments",
+  "Cloud computing": "Renting computing, storage and software over the internet",
+  "Clean energy": "Renewable power producers and equipment makers",
+  "Cybersecurity": "Protecting companies and governments from hacking and data theft",
+  "Data centres": "Buildings, power and networks that house the world's computing",
+  "Defence and aerospace": "Weapons, military systems and aircraft makers, driven by rising defence budgets",
+  "Defence tech": "Newer defence firms: drones, cyber, space and software for the military",
+  "E-commerce": "Online shops and the platforms that sell goods over the internet",
+  "Electrification": "Cables, motors, switchgear and power equipment as everything moves to electricity",
+  "Fintech and payments": "Digital payments, card networks and online financial services",
+  "Generative AI": "Firms behind chatbots and AI that writes, draws and codes",
+  "Infrastructure": "Roads, bridges, construction and the materials behind them",
+  "Internet": "Big online platforms: search, social media, streaming and marketplaces",
+  "Lithium and batteries": "Lithium miners and battery makers for cars and power storage",
+  "Medical devices": "Equipment from surgical robots to heart devices and diagnostics",
+  "Nuclear and uranium": "Uranium miners and nuclear power companies",
+  "Nuclear new build": "New reactors, including small modular ones, to power AI and grids",
+  "Power grid": "Firms upgrading electricity grids for AI, electric cars and renewables",
+  "Reshoring and US industry": "US manufacturers gaining as factories move back home",
+  "Robotics and automation": "Industrial robots, factory automation and the tech that runs them",
+  "Semiconductors": "Chip designers, makers and equipment suppliers powering AI and electronics",
+  "Software": "Business software sold by subscription, from office tools to AI",
+  "Solar": "Solar panel makers and solar power developers",
+  "Space": "Satellites, launch rockets and space services",
+  "Video games": "Game developers, publishers and esports",
+};
 const OUT_DAYS = 60;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
@@ -305,7 +335,7 @@ function IndustryMap() {
     .filter((r) => !spy || r.y10 > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
     .sort((a, b) => b.y10 - a.y10);
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
-  const cols = "220px 110px 110px 110px 140px 140px 1fr";
+  const cols = "220px 110px 110px 110px 140px 140px minmax(0,1fr)";
   const line = (r, bench) => {
     const o = out[r.name];
     return (
@@ -316,7 +346,7 @@ function IndustryMap() {
         <span className="flex items-center justify-end border-r border-black px-1.5">{pct(r.y5)}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "N/A" : o ? o.growth || "–" : outN ? "…" : ""}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "N/A" : o ? o.growth10 || "–" : outN ? "…" : ""}</span>
-        <span />
+        <span className="flex min-w-0 items-center px-1.5" title={bench ? "" : DETAILS[r.name] || ""}><span className="truncate">{bench ? "The whole US market, the line to beat" : DETAILS[r.name] || ""}</span></span>
       </div>
     );
   };
@@ -347,7 +377,7 @@ function IndustryMap() {
         <span className={`${head} flex items-center justify-end border-r border-black`}>Past 5 yr ETF</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Future 5 yr stocks</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>Future 10 yr stocks</span>
-        <span />
+        <span className={`${head} flex items-center`}>Details</span>
       </div>
       {list}
       {(err || (!rows.length && busy)) && (
