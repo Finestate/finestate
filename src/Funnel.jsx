@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
-import { CandlestickChart, Globe, Lightbulb, RotateCw, Rss } from "lucide-react";
+import { CandlestickChart, Globe, RotateCw, Rss } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
 import { sinceLabel } from "./funnel/since.js";
@@ -306,9 +306,6 @@ function IndustryMap() {
           <div className="flex h-[21px] border-b border-black" style={{ backgroundColor: "#FFF4DE" }}>
             <span className="flex w-[220px] shrink-0 items-center gap-1 border-r border-black">
               <span className={head}>Industry</span>
-              <button onClick={() => setAbout(true)} title="What this is" className="text-neutral-400 hover:text-amber-500">
-                <Lightbulb size={12} strokeWidth={2.25} />
-              </button>
             </span>
           </div>
           {x.rows.slice().sort((a, b) => growthNum(b.growth) - growthNum(a.growth)).map((r) => (
