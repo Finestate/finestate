@@ -309,21 +309,15 @@ function IndustryMap() {
           <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
         </button>
       </div>
-      {MAP_GROUPS.map(([gname, names]) => ({ gname, rows: rows.filter((r) => names.includes(r.name)) })).filter((g) => g.rows.length).map((x, p) => (
-        <div key={x.gname}>
-          <div className={`flex h-[22px] items-center border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] ${p === 0 ? "border-b" : "-mt-px border-y"}`} style={{ backgroundColor: "#FFF4DE" }}>
-            {x.gname}
-          </div>
-          <div className="flex h-[21px] border-b border-black bg-white">
-            <span className="flex w-[220px] shrink-0 items-center gap-1 border-r border-black">
-              <span className={head}>Industry</span>
-            </span>
-          </div>
-          {x.rows.slice().sort((a, b) => growthNum(b.growth) - growthNum(a.growth)).map((r) => (
-            <div key={r.name} className="flex h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]">
-              <span className="flex w-[220px] shrink-0 items-center border-r border-black px-1.5"><span className="truncate">{r.name}</span></span>
-            </div>
-          ))}
+      {/* One column heading row, then every industry A to Z. */}
+      <div className="flex h-[21px] border-b border-black" style={{ backgroundColor: "#FFF4DE" }}>
+        <span className="flex w-[220px] shrink-0 items-center border-r border-black">
+          <span className={head}>Industry</span>
+        </span>
+      </div>
+      {rows.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((r) => (
+        <div key={r.name} className="flex h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]">
+          <span className="flex w-[220px] shrink-0 items-center border-r border-black px-1.5"><span className="truncate">{r.name}</span></span>
         </div>
       ))}
       {(busy.size > 0 || err || !rows.length) && (
@@ -334,7 +328,7 @@ function IndustryMap() {
       {about && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[12px] leading-[17px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
-            <p>Potential hypergrowth industries, fastest growing first.</p>
+            <p>Potential hypergrowth industries, A to Z.</p>
             <p className="mt-2">Claude builds this list from a web search of the latest market figures. It is kept for a week, then rebuilt by itself. The refresh icon rebuilds it now.</p>
             {dates.length > 0 && <p className="mt-2 text-neutral-500">Last updated {dayOf(Math.min(...dates))}.</p>}
             <div className="mt-3 flex justify-end">
