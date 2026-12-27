@@ -346,7 +346,8 @@ function IndustryMap() {
   const rows = (data?.rows || [])
     .filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name))
     // Every industry that beat the S&P 500 in the past (long run or last 3 years), plus any whose stocks are expected to grow 12%+.
-    .filter((r) => !spy || key(r) > spy.y10 || (r.y3 != null && spy.y3 != null && r.y3 > spy.y3) || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
+    // Future-only rows join once all estimates are in, so the list settles once instead of jumping.
+    .filter((r) => !spy || key(r) > spy.y10 || (r.y3 != null && spy.y3 != null && r.y3 > spy.y3) || (!outN && Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH))
     .sort((a, b) => key(b) - key(a));
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
   const cols = "220px 110px 110px 110px 110px 140px 140px minmax(0,1fr)";
@@ -405,20 +406,14 @@ function IndustryMap() {
       {about && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
-            {/* The criteria, plainly. */}
-            <p className="font-bold">How an industry gets on this list</p>
-            <ul className="mt-1 list-disc pl-4">
-              <li>It is a growth industry (slow, old-economy sectors and anything crypto are left out).</li>
-              <li>Its best ETF beat the S&amp;P 500 in the past (10 years, or 5 if the ETF is younger), OR</li>
-              <li>It beat the S&amp;P 500 over the last 3 years, OR</li>
-              <li>Its stocks are expected to grow 12% a year or more.</li>
+            {/* The rules and columns, one neat list. */}
+            <ul className="list-disc space-y-1.5 pl-4 marker:text-[#C1440E]">
+              <li>Growth industries only. Slow sectors and anything crypto are left out.</li>
+              <li>An industry shows if its ETF beat the S&amp;P 500 over 10 years (5 if younger), or over the last 3 years, or its stocks are expected to grow 12%+ a year.</li>
+              <li>PAST columns are the ETF's real yearly returns, dividends included, from Yahoo Finance. A dash means the ETF is too young.</li>
+              <li>FUTURE columns are estimated yearly stock growth for the whole industry. Hover for the basis.</li>
+              <li>Checked daily, so industries come and go by themselves.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}</li>
             </ul>
-            <p className="mt-2 font-bold">The columns</p>
-            <ul className="mt-1 list-disc pl-4">
-              <li>PAST: real yearly returns of the ETF, dividends included, from Yahoo Finance. A dash means the ETF is younger than that.</li>
-              <li>FUTURE: estimated yearly stock growth for the whole industry, from published forecasts. Hover for what it rests on.</li>
-            </ul>
-            <p className="mt-2 text-neutral-500">Checked every day, so industries come and go by themselves.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}</p>
           </div>
         </div>
       )}
