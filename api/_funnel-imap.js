@@ -9,7 +9,7 @@ import { get, set } from "./_kv.js";
 // expects for the industry over the next five years, found by Claude with a web search and
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
-const KEY = "fs:imap:v7";
+const KEY = "fs:imap:v8";
 const OUT_KEY = (name) => `fs:outlook:v4:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
@@ -38,7 +38,6 @@ export const INDUSTRIES = [
   ["Software", ["IGV", "XSW"]],
   ["Solar", ["TAN"]],
   ["Space", ["UFO", "ARKX"]],
-  ["Technology", ["XLK", "VGT"]],
   ["Video games", ["ESPO", "HERO"]],
 ];
 
