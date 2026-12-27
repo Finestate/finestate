@@ -295,7 +295,7 @@ function IndustryMap() {
         </button>
       </div>
       {rows.map((r) => (
-        <div key={r.name} className="flex h-[21px] items-center border-b border-[#EBDDBF] px-1.5 text-[11px] font-bold leading-[15px]">
+        <div key={r.name} className="flex h-[21px] items-center border-b border-[#EBDDBF] px-1.5 text-[11px] leading-[15px]">
           <span className="truncate">{r.name}</span>
         </div>
       ))}
