@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ask } from "./funnel/api.js";
 import { CandlestickChart, RotateCw, Rss } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
@@ -45,7 +46,8 @@ function Card({ children, className = "" }) {
   );
 }
 
-export default function Funnel() {
+// The old headline reader, set aside while the Funnel is rebuilt step by step. Kept, not shown.
+export function FunnelReader() {
   const [space, setSpace] = useState(null);
   const [status, setStatus] = useState({});
 
@@ -133,6 +135,102 @@ export default function Funnel() {
         <MapBlock tick={view.frames?.length || 0} open={view.mapOpen || null} onOpen={(mapOpen) => setView({ mapOpen })} />
       </Card>
       </>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Funnel, rebuilt one step at a time. A row of mini tabs across the top, the open one fills
+// the page. Step one: Sources, every feed the Funnel reads.
+const TAB_KEY = "finestate.funnel.tab";
+const TABS = [{ id: "sources", name: "Sources", Icon: Rss }];
+const GN = "Google News – ";
+
+export default function Funnel() {
+  const [space, setSpace] = useState(held);
+  const [tab, setTabRaw] = useState(() => { try { return localStorage.getItem(TAB_KEY) || "sources"; } catch { return "sources"; } });
+  const setTab = (t) => { setTabRaw(t); try { localStorage.setItem(TAB_KEY, t); } catch {} };
+
+  useEffect(() => {
+    let alive = true;
+    const watch = (next) => { if (alive) setSpace(next); };
+    watchers.add(watch);
+    if (held) watch(held);
+    else loadModule(KEY).then((saved) => { if (!held) held = settle(saved); tell(); });
+    return () => { alive = false; watchers.delete(watch); };
+  }, []);
+
+  const module = space?.modules.find((m) => m.id === space.currentId) || null;
+  const list = module?.panels[0];
+  const addFeed = (url) =>
+    update((s) => ({
+      ...s,
+      modules: s.modules.map((m) => (m.id !== module.id ? m : { ...m, panels: m.panels.map((p) => (p.id === list.id ? { ...p, feeds: [...(p.feeds || []), url] } : p)) })),
+    }));
+
+  return (
+    <div style={{ color: INK }}>
+      <div className="flex h-[21px] items-end gap-1">
+        {TABS.map(({ id, name, Icon }) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className="flex h-[21px] items-center gap-1 border border-b-0 border-black px-2 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]"
+            style={{ backgroundColor: tab === id ? BAR_BG : "#fff" }}
+          >
+            <Icon size={11} strokeWidth={2.5} style={{ color: ORANGE }} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="border border-black bg-white">
+        {tab === "sources" && <SourcesPane extra={list?.feeds || []} onAdd={list ? addFeed : null} />}
+      </div>
+    </div>
+  );
+}
+
+// Every feed in three groups: the news sources, the Google News searches, and any added here.
+// Nothing is removed from this list.
+function SourcesPane({ extra, onAdd }) {
+  const [builtIn, setBuiltIn] = useState(null);
+  const [draft, setDraft] = useState("");
+  useEffect(() => {
+    ask("sources").then((d) => setBuiltIn(d.sources || [])).catch(() => setBuiltIn([]));
+  }, []);
+  const byName = (a, b) => a.source.localeCompare(b.source, undefined, { sensitivity: "base" });
+  const news = (builtIn || []).filter((f) => !f.source.startsWith(GN)).sort(byName);
+  const google = (builtIn || []).filter((f) => f.source.startsWith(GN)).map((f) => ({ ...f, source: f.source.slice(GN.length) })).sort(byName);
+  const mine = extra.map((url) => ({ url, source: url.replace(/^https?:\/\/(www\.)?/, "") }));
+  const submit = (e) => {
+    e.preventDefault();
+    const url = draft.trim();
+    if (!onAdd || !/^https?:\/\//i.test(url) || extra.includes(url)) return;
+    onAdd(url);
+    setDraft("");
+  };
+  const bar = "flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]";
+  const group = (title, feeds) => (
+    <div key={title}>
+      <div className={bar} style={{ backgroundColor: "#FFF4DE" }}>{title} · {feeds.length}</div>
+      <div className="grid grid-cols-2 gap-x-4 px-1.5 py-1 sm:grid-cols-3 lg:grid-cols-5">
+        {feeds.map((f) => (
+          <a key={f.url} href={f.url} target="_blank" rel="noreferrer" title={f.url} className="truncate text-[11px] leading-[17px] text-neutral-900 hover:text-[#9C7C33]">{f.source}</a>
+        ))}
+      </div>
+    </div>
+  );
+  if (builtIn === null) return <div className="px-1.5 py-1 text-[11px] text-neutral-400">Loading…</div>;
+  return (
+    <div>
+      <div className={bar} style={{ backgroundColor: BAR_BG }}>All feeds · {builtIn.length + extra.length}</div>
+      {group("News sources", news)}
+      <div className="border-t border-black">{group("Google News", google)}</div>
+      {mine.length > 0 && <div className="border-t border-black">{group("Added here", mine)}</div>}
+      <form onSubmit={submit} className="flex h-[21px] items-center gap-2 border-t border-black px-1.5">
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a feed URL" className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-neutral-400" />
+        <button type="submit" className="text-[11px] font-bold uppercase tracking-[0.06em]" style={{ color: "#C1440E" }}>Add</button>
+      </form>
     </div>
   );
 }
