@@ -10,7 +10,7 @@ import { get, set } from "./_kv.js";
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
 const KEY = "fs:imap:v6";
-const OUT_KEY = (name) => `fs:outlook:v3:${name.toLowerCase()}`;
+const OUT_KEY = (name) => `fs:outlook:v4:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
 // Several ETFs per industry; the best ten-year performer is the one shown.
@@ -109,25 +109,25 @@ async function buildReturns() {
 }
 
 // ---- Outlook ----
-const OUTLOOK = `For each industry you are given, search the web for published forecasts of
-how fast that industry's global market is expected to grow per year: one over
-roughly the next five years and, where one exists, one over roughly the next
-ten (a CAGR from a research firm, bank or industry body). Use only figures you
-actually find in your search, never your own guess. If nothing exists for the
-exact name, use the closest market it maps to (for example "Brokers and
-exchanges" maps to the capital markets or exchange services market) and name
-that market in the source. Search once per industry, then answer straight away.
+const OUTLOOK = `You give an investor two forward-looking numbers per industry, each
+taken from a published source you find with a web search, never your own guess.
 
-For each industry give:
-- "name": exactly as given.
-- "growth": the forecast yearly growth as a percent, like "9.4%". If sources
-  differ, give the middle of them. If you find nothing, "".
-- "source": the publisher of the figure, short, like "Grand View Research".
-- "period": the forecast years, like "2025-2030".
-- "growth10", "source10", "period10": the same for a forecast running about
-  ten years, like "2025-2035". "" for all three if none is found.
+1. "growth": the expected yearly EARNINGS growth of the listed companies in this
+   industry over roughly the next five years: analyst consensus long-term EPS
+   growth (FactSet, LSEG, S&P, Morningstar, Yardeni, a broker note, or the
+   ETF provider's published "EPS growth" for the industry's main ETF, given to
+   you in brackets). Not revenue, not market size.
+   "source": who published it. "period": like "2026-2030" or "next 3-5 yrs".
+2. "growth10": the expected yearly STOCK RETURN for this industry or its closest
+   sector over roughly the next ten years, from a published long-term capital
+   market assumptions report (J.P. Morgan LTCMA, Vanguard, BlackRock, GMO,
+   Research Affiliates, Schwab, Morgan Stanley). Use the closest sector those
+   reports cover (for example Semiconductors maps to Information Technology)
+   and name it in the source. "source10", "period10" as above.
 
-Return JSON only: {"rows":[{"name":"...","growth":"9.4%","source":"...","period":"2025-2030","growth10":"8.1%","source10":"...","period10":"2025-2035"}]}`;
+Use "" for any figure you cannot find. Search briefly, then answer straight away.
+
+Return JSON only: {"rows":[{"name":"...","growth":"15%","source":"...","period":"...","growth10":"7.1%","source10":"...","period10":"..."}]}`;
 
 function lastJson(text) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
@@ -137,7 +137,7 @@ function lastJson(text) {
 
 async function buildOutlook(names) {
   const client = new Anthropic();
-  const turns = [{ role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nThe industries:\n${names.join("\n")}` }];
+  const turns = [{ role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nThe industries (main ETF in brackets):\n${names.map((n) => `${n} (${(INDUSTRIES.find(([x]) => x === n) || [, []])[1].join(", ")})`).join("\n")}` }];
   const started = Date.now();
   let msg;
   for (let i = 0; i < 3; i++) {
@@ -146,7 +146,7 @@ async function buildOutlook(names) {
       max_tokens: 3000,
       output_config: { effort: "low" },
       system: OUTLOOK,
-      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 4 }],
+      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 5 }],
       messages: turns,
     });
     if (msg.stop_reason !== "pause_turn") break;

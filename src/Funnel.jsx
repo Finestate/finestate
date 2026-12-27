@@ -250,7 +250,7 @@ function SourcesPane({ extra, onAdd }) {
 // over ten years (and five), dividends included. Only those beating the S&P 500, plus any a
 // published forecast expects to grow 15% a year or more. The server reads Yahoo Finance
 // (kept a day) and the forecasts (kept 60 days). A copy here shows the table at once.
-const MAP_COPY = "finestate.funnel.map.v7";
+const MAP_COPY = "finestate.funnel.map.v8";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const outBusy = new Set();
@@ -345,8 +345,8 @@ function IndustryMap() {
         <span className={`${head} flex items-center border-r border-black`}>ETF</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>10 yr</span>
         <span className={`${head} flex items-center justify-end border-r border-black`}>5 yr</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>Next 5 yr</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>Next 10 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Earn 5 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Return 10 yr</span>
         <span />
       </div>
       {list}
@@ -359,8 +359,8 @@ function IndustryMap() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
             <p>
-              Industries whose best ETF beat the S&amp;P 500 over ten years, plus any a published forecast expects to grow 15% a year or more over the next five or ten years.
-              10 YR and 5 YR are real average yearly returns, dividends included. NEXT 5 YR and NEXT 10 YR are published yearly growth forecasts for the industry; hover for the source. A dash means no forecast was found.
+              Industries whose best ETF beat the S&amp;P 500 over ten years, plus any expected to grow earnings or returns 15% a year or more.
+              10 YR and 5 YR are real average yearly returns, dividends included. EARN 5 YR is analysts' expected yearly earnings growth over the next five years. RETURN 10 YR is the expected yearly stock return over ten years from big firms' long-term forecasts (J.P. Morgan, Vanguard and others), by closest sector. Hover for the source. A dash means none was found.
               A * means less than ten years of prices.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>
           </div>
