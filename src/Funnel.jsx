@@ -250,7 +250,7 @@ function SourcesPane({ extra, onAdd }) {
 // over ten years (and five), dividends included. Only those beating the S&P 500, plus any a
 // published forecast expects to grow 15% a year or more. The server reads Yahoo Finance
 // (kept a day) and the forecasts (kept 60 days). A copy here shows the table at once.
-const MAP_COPY = "finestate.funnel.map.v8";
+const MAP_COPY = "finestate.funnel.map.v9";
 let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
 let mapFetched = false;
 const outBusy = new Set();
@@ -272,7 +272,7 @@ function IndustryMap() {
   // Forecasts for every industry missing one (60 days old, or a week if none was found),
   // two at a time, five at once.
   const fetchOutlook = (d) => {
-    const fresh = (o) => o?.at > Date.now() - (o.growth || o.growth10 ? OUT_DAYS : 7) * 864e5;
+    const fresh = (o) => !!o && o.at > Date.now() - (o.growth || o.growth10 ? OUT_DAYS : 7) * 864e5;
     const need = (d?.rows || []).map((r) => r.name).filter((n) => !outBusy.has(n) && !fresh(d.outlook?.[n]));
     const batches = [];
     for (let i = 0; i < need.length; i += 2) batches.push(need.slice(i, i + 2));
@@ -304,8 +304,8 @@ function IndustryMap() {
     .filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name))
     .filter((r) => !spy || r.y10 > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
     .sort((a, b) => b.y10 - a.y10);
-  const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px]";
-  const cols = "220px 60px 70px 70px 84px 84px 1fr";
+  const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
+  const cols = "220px 60px 70px 70px 100px 100px 1fr";
   const line = (r, bench) => {
     const o = out[r.name];
     return (
@@ -332,7 +332,7 @@ function IndustryMap() {
   return (
     <div>
       <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>
-        Industries beating the market
+        Growth industries
         <button onClick={() => setAbout(true)} title="What this is" className="ml-auto mr-2 text-neutral-500 hover:text-amber-500">
           <Lightbulb size={12} strokeWidth={2.25} />
         </button>

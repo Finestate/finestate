@@ -9,65 +9,37 @@ import { get, set } from "./_kv.js";
 // expects for the industry over the next five years, found by Claude with a web search and
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
-const KEY = "fs:imap:v6";
+const KEY = "fs:imap:v7";
 const OUT_KEY = (name) => `fs:outlook:v4:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
 // Several ETFs per industry; the best ten-year performer is the one shown.
-// Established industries only, nothing speculative, nothing crypto.
+// Growth industries only: no slow, old-economy sectors, nothing speculative, nothing crypto.
 export const INDUSTRIES = [
-  ["Agriculture", ["MOO", "VEGI"]],
-  ["Airlines", ["JETS"]],
   ["Artificial intelligence", ["AIQ", "BOTZ"]],
   ["Autonomous and EV", ["DRIV", "IDRV", "KARS"]],
-  ["Banks", ["KBE", "KRE"]],
   ["Biotech", ["IBB", "XBI", "FBT"]],
-  ["Brokers and exchanges", ["IAI"]],
-  ["Casinos and leisure", ["BJK", "PEJ"]],
   ["Cloud computing", ["SKYY", "CLOU", "WCLD"]],
   ["Clean energy", ["ICLN", "QCLN", "PBW"]],
-  ["Consumer discretionary", ["XLY", "VCR"]],
-  ["Consumer staples", ["XLP", "VDC"]],
-  ["Copper mining", ["COPX"]],
   ["Cybersecurity", ["CIBR", "HACK", "BUG"]],
   ["Data centres", ["SRVR"]],
   ["Defence and aerospace", ["PPA", "ITA", "XAR"]],
-  ["Communication services", ["XLC", "VOX"]],
   ["E-commerce", ["IBUY", "ONLN"]],
-  ["Financials", ["XLF", "VFH"]],
   ["Fintech and payments", ["IPAY", "FINX", "ARKF"]],
-  ["Gold mining", ["GDX", "GDXJ", "RING"]],
-  ["Healthcare", ["XLV", "VHT"]],
-  ["Healthcare providers", ["IHF"]],
-  ["Homebuilders", ["ITB", "XHB"]],
-  ["Industrials", ["XLI", "VIS"]],
   ["Infrastructure", ["PAVE", "IGF"]],
-  ["Insurance", ["KIE", "IAK"]],
   ["Internet", ["FDN", "PNQI"]],
   ["Lithium and batteries", ["LIT", "BATT"]],
-  ["Materials", ["XLB", "VAW"]],
   ["Medical devices", ["IHI", "XHE"]],
-  ["Metals and mining", ["XME", "PICK"]],
   ["Nuclear and uranium", ["URA", "NLR", "URNM"]],
-  ["Oil and gas", ["XLE", "VDE", "XOP"]],
-  ["Pharma", ["IHE", "PJP", "XPH"]],
   ["Power grid", ["GRID"]],
   ["Quantum and machine learning", ["QTUM"]],
-  ["Real estate", ["XLRE", "VNQ"]],
-  ["Retail", ["XRT"]],
   ["Robotics and automation", ["ROBO", "ARKQ", "BOTZ"]],
   ["Semiconductors", ["SMH", "SOXX", "PSI", "XSD"]],
   ["Software", ["IGV", "XSW"]],
   ["Solar", ["TAN"]],
-  ["Silver mining", ["SIL", "SILJ"]],
   ["Space", ["UFO", "ARKX"]],
-  ["Steel", ["SLX"]],
   ["Technology", ["XLK", "VGT"]],
-  ["Telecom", ["IYZ"]],
-  ["Transport", ["IYT", "XTN"]],
-  ["Utilities", ["XLU", "VPU"]],
   ["Video games", ["ESPO", "HERO"]],
-  ["Water", ["PHO", "FIW", "CGW"]],
 ];
 
 async function history(ticker) {
