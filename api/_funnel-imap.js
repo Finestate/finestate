@@ -71,11 +71,11 @@ async function build(part) {
 export default async function handler(req, res) {
   // GET: every part already kept. POST {part}: build that part now.
   if (req.method !== "POST") {
-    const parts = [];
-    for (let p = 0; p < PARTS.length; p++) {
-      try { const kept = await get(KEY(p)); parts.push(kept ? JSON.parse(kept) : { part: p, at: 0, rows: [] }); }
-      catch { parts.push({ part: p, at: 0, rows: [] }); }
-    }
+    // All four read at once.
+    const parts = await Promise.all(PARTS.map(async (_, p) => {
+      try { const kept = await get(KEY(p)); return kept ? JSON.parse(kept) : { part: p, at: 0, rows: [] }; }
+      catch { return { part: p, at: 0, rows: [] }; }
+    }));
     res.status(200).json({ parts, stored: ready });
     return;
   }

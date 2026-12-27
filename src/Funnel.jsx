@@ -251,7 +251,11 @@ function SourcesPane({ extra, onAdd }) {
 // why, and what it may mean for their stocks. Built by Claude from a web search, kept on the
 // server for a week, then rebuilt on the next visit. The refresh icon rebuilds it now.
 const WEEK_MS = 7 * 24 * 3600 * 1000;
-let mapHeld = null; // the parts, kept for this tab so switching tabs does not ask again
+// A copy is kept in this browser so a refresh shows the list at once; the server copy is
+// always fetched behind it and is the one that counts.
+const MAP_COPY = "finestate.funnel.imap";
+let mapHeld = (() => { try { return JSON.parse(localStorage.getItem(MAP_COPY) || "null"); } catch { return null; } })();
+let mapFetched = false;
 const mapBusy = new Set();
 const MAP_GROUPS = ["Tech", "Industrial and security", "Energy and resources", "Health, money and building"];
 const STOCK_INK = { Strong: "#15803d", Moderate: "#9C7C33", Weak: "#B01E2F" };
@@ -264,7 +268,7 @@ function IndustryMap() {
   const [err, setErr] = useState("");
   const [about, setAbout] = useState(false);
 
-  const keep = (fn) => setParts((ps) => { const next = fn(ps || []); mapHeld = next; return next; });
+  const keep = (fn) => setParts((ps) => { const next = fn(ps || []); mapHeld = next; try { localStorage.setItem(MAP_COPY, JSON.stringify(next)); } catch {} return next; });
   const buildPart = (p) => {
     if (mapBusy.has(p)) return;
     mapBusy.add(p); setBusy(new Set(mapBusy)); setErr("");
@@ -275,7 +279,8 @@ function IndustryMap() {
   };
   useEffect(() => {
     const go = (ps) => ps.forEach((x, p) => { if (!x?.rows?.length || Date.now() - x.at > WEEK_MS) buildPart(p); });
-    if (mapHeld) { go(mapHeld); return; }
+    if (mapFetched && mapHeld) { go(mapHeld); return; }
+    mapFetched = true;
     ask("imap").then((d) => { keep(() => d.parts); go(d.parts); }).catch((e) => setErr(e.message));
   }, []);
 
@@ -301,7 +306,7 @@ function IndustryMap() {
       {/* One sub header per group, fastest growing first within it. */}
       {(parts || []).map((x, p) => x?.rows?.length > 0 && (
         <div key={p}>
-          <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]" style={{ backgroundColor: BAR_BG }}>{MAP_GROUPS[p]}</div>
+          <div className="relative -mt-px flex h-[22px] items-center border-y border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]" style={{ backgroundColor: BAR_BG }}>{MAP_GROUPS[p]}</div>
           {x.rows.slice().sort((a, b) => growthNum(b.growth) - growthNum(a.growth)).map((r) => (
             <div key={r.name} className="flex h-[21px] border-b border-[#EBDDBF] text-[11px] leading-[15px]">
               <span className="flex w-[220px] shrink-0 items-center border-r border-black px-1.5"><span className="truncate">{r.name}</span></span>
