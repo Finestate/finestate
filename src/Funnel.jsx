@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
-import { CandlestickChart, Globe, RotateCw, Rss } from "lucide-react";
+import { CandlestickChart, Globe, Lightbulb, RotateCw, Rss } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
 import { sinceLabel } from "./funnel/since.js";
@@ -259,11 +259,10 @@ let mapFetched = false;
 const mapBusy = new Set();
 // How the industries are grouped on screen (separate from the four parts they are built in).
 const MAP_GROUPS = [
-  ["Tech", ["AI and data centres", "Semiconductors", "Cloud and software", "Cybersecurity", "Telecom and networks", "E-commerce and platforms"]],
+  ["Tech", ["AI and data centres", "Semiconductors", "Cloud and software", "Cybersecurity", "Telecom and networks", "E-commerce and platforms", "Fintech and payments"]],
   ["Industrial and security", ["Defence and aerospace", "Space", "Robotics and automation", "Electric vehicles and batteries", "Shipping and logistics", "Infrastructure and construction"]],
   ["Energy and resources", ["Solar and wind", "Power grids and utilities", "Nuclear power", "Oil and gas", "Mining and critical metals"]],
   ["Health", ["Pharma and biotech", "Medical devices"]],
-  ["Finance", ["Fintech and payments"]],
 ];
 const STOCK_INK = { Strong: "#15803d", Moderate: "#9C7C33", Weak: "#B01E2F" };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -302,7 +301,10 @@ function IndustryMap() {
           headings repeated under it, then its industries, fastest growing first. */}
       <div className="flex h-[21px] items-center border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em]" style={{ backgroundColor: BAR_BG }}>
         Industry map
-        <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="ml-auto disabled:opacity-40" style={{ color: ORANGE }}>
+        <button onClick={() => setAbout(true)} title="What this is" className="ml-auto mr-2 text-neutral-500 hover:text-amber-500">
+          <Lightbulb size={12} strokeWidth={2.25} />
+        </button>
+        <button onClick={() => [0, 1, 2, 3].forEach(buildPart)} disabled={busy.size > 0} title="Rebuild from the latest figures" className="disabled:opacity-40" style={{ color: ORANGE }}>
           <RotateCw size={11} strokeWidth={2.5} className={busy.size ? "animate-spin" : ""} />
         </button>
       </div>
