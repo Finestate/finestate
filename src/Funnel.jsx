@@ -151,6 +151,48 @@ const TABS = [
   { id: "intel", name: "Intelligence analysis", Icon: Brain },
   { id: "picks", name: "Investment picking", Icon: Crosshair },
 ];
+// Intelligence analysis: three columns side by side. Left is every finance and industry
+// headline from the sources, newest first. Middle (industry briefings) and right
+// (companies) come next.
+let headsHeld = null;
+const hhmm = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+function IntelPane() {
+  const [d, setD] = useState(headsHeld);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const load = (fresh) => {
+    setBusy(true); setErr("");
+    ask("heads", fresh ? {} : undefined).then((x) => { headsHeld = x; setD(x); }).catch((e) => setErr(e.message)).finally(() => setBusy(false));
+  };
+  useEffect(() => { if (!headsHeld) load(false); }, []);
+  const bar = "flex h-[21px] shrink-0 items-center gap-1 border-b border-black px-1.5 text-[11px] font-bold uppercase leading-[15px]";
+  return (
+    <div className="grid h-[calc(100vh-9rem)] min-h-[420px] grid-cols-3 gap-2 p-2">
+      <div className="flex min-h-0 min-w-0 flex-col border border-black">
+        <div className={bar} style={{ backgroundColor: BAR_BG }}>
+          <span className="truncate">Headlines{d?.items ? ` (${d.items.length} in the last 24 hours)` : ""}</span>
+          <button onClick={() => load(true)} title="Read the feeds again now" className="ml-auto shrink-0 hover:opacity-70" style={{ color: ORANGE }}>
+            <RotateCw size={11} strokeWidth={2.5} className={busy ? "animate-spin" : ""} />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+          {err && <div className="px-1.5 text-[11px] leading-[21px] text-red-700">{err}</div>}
+          {!d && !err && <div className="px-1.5 text-[11px] leading-[21px] text-neutral-500">Reading the feeds…</div>}
+          {(d?.items || []).map((x, i) => (
+            <a key={i} href={x.link} target="_blank" rel="noreferrer" title={`${x.title} – ${x.source}`} className="flex h-[21px] min-w-0 items-center gap-1.5 border-b border-[#EBDDBF] px-1.5 text-[11px] leading-[15px] hover:bg-[#FFF4DE]">
+              <span className="shrink-0 text-neutral-500">{hhmm(x.at)}</span>
+              <span className="min-w-0 flex-1 truncate underline">{x.title}</span>
+              <span className="max-w-[90px] shrink-0 truncate text-neutral-500">{x.source}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+      <div className="flex min-h-0 min-w-0 flex-col border border-black"><div className={bar} style={{ backgroundColor: BAR_BG }}>Industry briefings</div></div>
+      <div className="flex min-h-0 min-w-0 flex-col border border-black"><div className={bar} style={{ backgroundColor: BAR_BG }}>Companies</div></div>
+    </div>
+  );
+}
+
 // A tab still to be built: just its title bar for now.
 const Empty = ({ title }) => (
   <div className="flex h-[21px] items-center px-1.5 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: BAR_BG }}>{title}</div>
@@ -197,7 +239,7 @@ export default function Funnel() {
       </div>
       <div className="border border-black bg-white">
         {tab === "map" && <IndustryMap />}
-        {tab === "intel" && <Empty title="Intelligence analysis" />}
+        {tab === "intel" && <IntelPane />}
         {tab === "picks" && <Empty title="Investment picking" />}
         {tab === "sources" && <SourcesPane extra={list?.feeds || []} onAdd={list ? addFeed : null} />}
       </div>

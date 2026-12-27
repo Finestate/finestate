@@ -10,13 +10,14 @@ import etfs from "./_funnel-etfs.js";
 import workspace from "./_funnel-workspace.js";
 import history from "./_funnel-history.js";
 import imap from "./_funnel-imap.js";
+import heads from "./_funnel-heads.js";
 
 // Investing: Funnel. One route for all ten of its jobs (?do=events and so on), so the site
 // stays within the free plan's twelve server functions. Admin only: several of these spend
 // money on the AI, and the rest hold private reading.
 export const config = { maxDuration: 60 };
 
-const JOBS = { events, read, summary, industry, story, map, sources, etfs, workspace, history, imap };
+const JOBS = { events, read, summary, industry, story, map, sources, etfs, workspace, history, imap, heads };
 
 export default async function handler(req, res) {
   const name = String(req.query.do || "");
