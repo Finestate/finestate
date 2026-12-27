@@ -9,7 +9,7 @@ import { get, set } from "./_kv.js";
 // expects for the industry over the next five years, found by Claude with a web search and
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
-const KEY = "fs:imap:v10";
+const KEY = "fs:imap:v11";
 const OUT_KEY = (name) => `fs:outlook:v6:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
@@ -29,14 +29,12 @@ export const INDUSTRIES = [
   ["Electrification", ["VOLT", "ELFY", "POW"]],
   ["Fintech and payments", ["IPAY", "FINX", "ARKF"]],
   ["Generative AI", ["CHAT"]],
-  ["Infrastructure", ["PAVE", "IGF"]],
   ["Internet", ["FDN", "PNQI"]],
   ["Lithium and batteries", ["LIT", "BATT"]],
   ["Medical devices", ["IHI", "XHE"]],
   ["Nuclear and uranium", ["URA", "NLR", "URNM"]],
   ["Nuclear new build", ["NUKZ"]],
   ["Power grid", ["GRID"]],
-  ["Reshoring and US industry", ["AIRR"]],
   ["Robotics and automation", ["ROBO", "ARKQ", "BOTZ"]],
   ["Semiconductors", ["SMH", "SOXX", "PSI", "XSD"]],
   ["Software", ["IGV", "XSW"]],

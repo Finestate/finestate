@@ -334,7 +334,13 @@ function IndustryMap() {
   const out = data?.outlook || {};
   const rows = (data?.rows || [])
     .filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name))
-    .filter((r) => !spy || key(r) > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
+    // Only the very top: beat the S&P 500 in the past AND expected to grow 12%+ a year; an
+    // industry whose ETF is too young for a ten-year record needs 15%+ expected.
+    .filter((r) => {
+      const ahead = Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0);
+      if (!spy || !out[r.name]) return !spy || key(r) > spy.y10;
+      return r.years >= 9.5 ? key(r) > spy.y10 && ahead >= BIG_GROWTH : ahead >= 15;
+    })
     .sort((a, b) => key(b) - key(a));
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
   const cols = "220px 110px 110px 110px 140px 140px minmax(0,1fr)";
@@ -392,7 +398,7 @@ function IndustryMap() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setAbout(false)}>
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
             <p>
-              Industries whose best ETF beat the S&amp;P 500 over ten years, plus any whose stocks are expected to grow 12% a year or more, placed above or below the S&amp;P 500 by their past return.
+              Only the very top: industries whose best ETF beat the S&amp;P 500 over ten years and whose stocks are expected to grow 12% a year or more. Newer industries with no ten-year record need 15% or more expected.
               PAST 10 YR ETF and PAST 5 YR ETF are the real average yearly returns of the reference ETF, dividends included. FUTURE 5 YR STOCKS and FUTURE 10 YR STOCKS are estimates for the industry as a whole, not the ETF: expected average yearly stock growth, based on published forecasts and outlooks. Hover to see what each rests on.
               A dash means the ETF is younger than that period; hover for its age.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>
