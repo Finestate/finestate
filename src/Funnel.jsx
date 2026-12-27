@@ -305,7 +305,7 @@ function IndustryMap() {
     .filter((r) => !spy || r.y10 > spy.y10 || Math.max(num(out[r.name]?.growth) ?? 0, num(out[r.name]?.growth10) ?? 0) >= BIG_GROWTH)
     .sort((a, b) => b.y10 - a.y10);
   const head = "whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[15px]";
-  const cols = "220px 60px 70px 70px 100px 100px 1fr";
+  const cols = "220px 60px 90px 90px 100px 100px 1fr";
   const line = (r, bench) => {
     const o = out[r.name];
     return (
@@ -343,10 +343,10 @@ function IndustryMap() {
       <div className="grid h-[21px] border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: "#FFF4DE" }}>
         <span className={`${head} flex items-center border-r border-black`}>Industry</span>
         <span className={`${head} flex items-center border-r border-black`}>ETF</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>10 yr</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>5 yr</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>Earn 5 yr</span>
-        <span className={`${head} flex items-center justify-end border-r border-black`}>Return 10 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Past 10 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Past 5 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Future 5 yr</span>
+        <span className={`${head} flex items-center justify-end border-r border-black`}>Future 10 yr</span>
         <span />
       </div>
       {list}
@@ -360,7 +360,7 @@ function IndustryMap() {
           <div className="w-full max-w-sm rounded-xl border-2 border-[#C1440E] bg-white p-4 text-[13px] leading-[19px] text-neutral-900" onClick={(e) => e.stopPropagation()}>
             <p>
               Industries whose best ETF beat the S&amp;P 500 over ten years, plus any expected to grow earnings or returns 15% a year or more.
-              10 YR and 5 YR are real average yearly returns, dividends included. EARN 5 YR is analysts' expected yearly earnings growth over the next five years. RETURN 10 YR is the expected yearly stock return over ten years from big firms' long-term forecasts (J.P. Morgan, Vanguard and others), by closest sector. Hover for the source. A dash means none was found.
+              PAST 10 YR and PAST 5 YR are real average yearly returns, dividends included. FUTURE 5 YR is analysts' expected yearly earnings growth over the next five years. FUTURE 10 YR is the expected yearly stock return over ten years from big firms' long-term forecasts (J.P. Morgan, Vanguard and others), by closest sector. Hover for the source. A dash means none was found.
               A * means less than ten years of prices.{data?.at ? ` Prices read ${dayOf(data.at)}.` : ""}
             </p>
           </div>
