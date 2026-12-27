@@ -10,7 +10,7 @@ import { get, set } from "./_kv.js";
 // named with its source. Built in four parts so each fits the one-minute limit, kept 30 days.
 
 const KEY = "fs:imap:v8";
-const OUT_KEY = (name) => `fs:outlook:v4:${name.toLowerCase()}`;
+const OUT_KEY = (name) => `fs:outlook:v5:${name.toLowerCase()}`;
 const DAY = 24 * 3600;
 
 // Several ETFs per industry; the best ten-year performer is the one shown.
@@ -80,25 +80,25 @@ async function buildReturns() {
 }
 
 // ---- Outlook ----
-const OUTLOOK = `You give an investor two forward-looking numbers per industry, each
-taken from a published source you find with a web search, never your own guess.
+const OUTLOOK = `You give an investor two forward-looking numbers per industry. Each
+industry comes with the ETF that stands for it. Take every figure from a source
+you find with a web search, never your own guess.
 
-1. "growth": the expected yearly EARNINGS growth of the listed companies in this
-   industry over roughly the next five years: analyst consensus long-term EPS
-   growth (FactSet, LSEG, S&P, Morningstar, Yardeni, a broker note, or the
-   ETF provider's published "EPS growth" for the industry's main ETF, given to
-   you in brackets). Not revenue, not market size.
-   "source": who published it. "period": like "2026-2030" or "next 3-5 yrs".
-2. "growth10": the expected yearly STOCK RETURN for this industry or its closest
-   sector over roughly the next ten years, from a published long-term capital
-   market assumptions report (J.P. Morgan LTCMA, Vanguard, BlackRock, GMO,
-   Research Affiliates, Schwab, Morgan Stanley). Use the closest sector those
-   reports cover (for example Semiconductors maps to Information Technology)
-   and name it in the source. "source10", "period10" as above.
+1. "growth": Morningstar's projected long-term earnings growth for that ETF's
+   holdings (on its Morningstar portfolio page, often "Long-Term Earnings" or
+   "Projected EPS Growth"), as a yearly percent. If Morningstar has none, the
+   same figure from the ETF provider's own page or another fund data site.
+   "source": who published it, like "Morningstar". "period": "next 3-5 yrs".
+2. "growth10": the expected yearly stock return over the next ten years for the
+   broad sector the industry belongs to (for example Information Technology,
+   Industrials, Health Care), from a published long-term capital market
+   assumptions report (J.P. Morgan, Vanguard, BlackRock, Schwab, Morgan
+   Stanley). "source10": the publisher and the sector, like "J.P. Morgan,
+   Information Technology". "period10": the years it covers.
 
 Use "" for any figure you cannot find. Search briefly, then answer straight away.
 
-Return JSON only: {"rows":[{"name":"...","growth":"15%","source":"...","period":"...","growth10":"7.1%","source10":"...","period10":"..."}]}`;
+Return JSON only: {"rows":[{"name":"...","growth":"15.2%","source":"...","period":"...","growth10":"7.1%","source10":"...","period10":"..."}]}`;
 
 function lastJson(text) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
@@ -106,9 +106,9 @@ function lastJson(text) {
   try { return JSON.parse(text.slice(a, b + 1)); } catch { return null; }
 }
 
-async function buildOutlook(names) {
+async function buildOutlook(names, etfs = {}) {
   const client = new Anthropic();
-  const turns = [{ role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nThe industries (main ETF in brackets):\n${names.map((n) => `${n} (${(INDUSTRIES.find(([x]) => x === n) || [, []])[1].join(", ")})`).join("\n")}` }];
+  const turns = [{ role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nThe industries, each with its ETF in brackets:\n${names.map((n) => `${n} (${etfs[n] || (INDUSTRIES.find(([x]) => x === n) || [, []])[1][0]})`).join("\n")}` }];
   const started = Date.now();
   let msg;
   for (let i = 0; i < 3; i++) {
@@ -146,10 +146,12 @@ const NAMES = INDUSTRIES.map(([n]) => n);
 export default async function handler(req, res) {
   // POST {outlook: [names]}: find the published forecasts for up to five industries now.
   if (req.method === "POST" && Array.isArray(req.body?.outlook)) {
-    const names = req.body.outlook.filter((n) => NAMES.includes(n)).slice(0, 3);
+    const asked = req.body.outlook.map((x) => (typeof x === "string" ? { name: x } : x)).filter((x) => NAMES.includes(x?.name)).slice(0, 3);
+    const names = asked.map((x) => x.name);
+    const etfs = Object.fromEntries(asked.filter((x) => /^[A-Z]{2,6}$/.test(x.etf || "")).map((x) => [x.name, x.etf]));
     if (!names.length) { res.status(400).json({ error: "No known industries" }); return; }
     try {
-      const rows = await buildOutlook(names);
+      const rows = await buildOutlook(names, etfs);
       await Promise.all(rows.filter((r) => NAMES.includes(r.name)).map((r) => set(OUT_KEY(r.name), JSON.stringify(r), DAY * 60).catch(() => {})));
       res.status(200).json({ rows });
     } catch (e) {
