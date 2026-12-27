@@ -314,8 +314,8 @@ function IndustryMap() {
         <span className="flex items-center border-r border-black px-1.5">{r.etf}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5" title={r.years < 9.5 ? `Only ${r.years} years of prices` : ""}>{pct(r.y10)}{r.years < 9.5 ? "*" : ""}</span>
         <span className="flex items-center justify-end border-r border-black px-1.5">{pct(r.y5)}</span>
-        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "" : o ? o.growth || "–" : outN ? "…" : ""}</span>
-        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "" : o ? o.growth10 || "–" : outN ? "…" : ""}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "N/A" : o ? o.growth || "–" : outN ? "…" : ""}</span>
+        <span className="flex items-center justify-end border-r border-black px-1.5" title={o?.source || ""}>{bench ? "N/A" : o ? o.growth10 || "–" : outN ? "…" : ""}</span>
         <span />
       </div>
     );
