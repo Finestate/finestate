@@ -258,7 +258,7 @@ let mapFetched = false;
 const mapBusy = new Set();
 // How the industries are grouped on screen (separate from the four parts they are built in).
 const MAP_GROUPS = [
-  ["Tech", ["AI models and agents", "AI chips", "AI data centres", "AI cybersecurity", "Quantum computing", "Photonics and optical networking", "Stablecoins and digital assets"]],
+  ["Tech", ["AI models and agents", "AI chips", "AI data centres", "AI cybersecurity", "Quantum computing", "Photonics and optical networking"]],
   ["Robotics and mobility", ["Humanoid robots", "Robotaxis and autonomous driving", "eVTOL air taxis"]],
   ["Defence and space", ["Drones and defence tech", "Space launch and satellites"]],
   ["Energy and resources", ["Battery storage", "Small modular reactors", "AI power and grid equipment", "Rare earths and critical minerals"]],
@@ -291,7 +291,8 @@ function IndustryMap() {
   }, []);
 
   const growthNum = (g) => { const m = /-?\d+(\.\d+)?/.exec(String(g || "")); return m ? parseFloat(m[0]) : 0; };
-  const rows = (parts || []).flatMap((x) => x?.rows || []).sort((a, b) => growthNum(b.growth) - growthNum(a.growth));
+  // Nothing crypto is ever shown, even from an older saved list.
+  const rows = (parts || []).flatMap((x) => x?.rows || []).filter((r) => !/crypto|bitcoin|stablecoin|digital asset/i.test(r.name)).sort((a, b) => growthNum(b.growth) - growthNum(a.growth));
   const dates = (parts || []).filter((x) => x?.at).map((x) => x.at);
   // Only the industry column for now; the other figures still come back and are kept, hidden.
   const head = "px-1.5 text-[11px] font-bold uppercase leading-[15px]";

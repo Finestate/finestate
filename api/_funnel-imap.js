@@ -12,7 +12,7 @@ const KEY = (part) => `fs:imap:v2:${part}`;
 
 export const PARTS = [
   ["AI models and agents", "AI chips", "AI data centres", "Quantum computing", "Photonics and optical networking"],
-  ["AI cybersecurity", "Stablecoins and digital assets", "Humanoid robots", "Robotaxis and autonomous driving", "eVTOL air taxis"],
+  ["AI cybersecurity", "Humanoid robots", "Robotaxis and autonomous driving", "eVTOL air taxis"],
   ["Drones and defence tech", "Space launch and satellites", "Battery storage", "Small modular reactors", "AI power and grid equipment"],
   ["Rare earths and critical minerals", "Obesity drugs", "Gene and cell therapy", "AI drug discovery", "Brain-computer interfaces"],
 ];
@@ -33,7 +33,7 @@ growth estimates, then give back:
   advice to buy or sell, no price targets.
 
 Use the most recent figures you find, and keep sizes consistent across
-industries (whole industry revenue, not a niche). Plain words, no hype.
+industries (whole industry revenue, not a niche). Plain words, no hype. Never include crypto, bitcoin, stablecoins or digital assets.
 
 Return JSON only, nothing else:
 {"rows":[{"name":"...","size":"$1.2T","year":"2026","growth":"8-10%","why":"...","stocks":"Strong","stocksWhy":"..."}]}`;

@@ -233,5 +233,4 @@ export const FEEDS = [
   { source: "Google News – Robotaxis and autonomous driving", url: "https://news.google.com/rss/search?q=robotaxi+autonomous+driving+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
   { source: "Google News – Small modular reactors", url: "https://news.google.com/rss/search?q=small+modular+reactors+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
   { source: "Google News – Space launch and satellites", url: "https://news.google.com/rss/search?q=space+launch+satellites+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
-  { source: "Google News – Stablecoins and digital assets", url: "https://news.google.com/rss/search?q=stablecoins+when:1d&hl=en-GB&gl=GB&ceid=GB:en" },
 ];
