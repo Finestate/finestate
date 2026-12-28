@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Minus, Pin, Play, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, List, ChevronsRight, ChevronsLeft, X, GripVertical, Calendar, Download, ListPlus } from "lucide-react";
+import { Plus, Minus, Pin, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, List, ChevronsRight, ChevronsLeft, X, GripVertical, Calendar, Download, ListPlus } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { DatePicker, parseDate } from "./LegalDocuments.jsx";
 
@@ -1880,10 +1880,6 @@ export default function Planning({ backupRun } = {}) {
   const [revOpen, setRevOpenRaw] = useState(() => { try { return localStorage.getItem("daily-review-open") || null; } catch { return null; } });
   const [revAt, setRevAtRaw] = useState(() => { try { return Number(localStorage.getItem("daily-review-at")) || 0; } catch { return 0; } });
   const setRevOpen = (v) => { setRevOpenRaw(v); try { v ? localStorage.setItem("daily-review-open", v) : localStorage.removeItem("daily-review-open"); } catch {} };
-  // The small play icon after Reviewall turns stepping on or off. Only while it is on does a
-  // click on the line bring up the next reminder. Remembered in this browser.
-  const [revArmed, setRevArmedRaw] = useState(() => { try { return localStorage.getItem("daily-review-armed") === "1"; } catch { return false; } });
-  const setRevArmed = (v) => { setRevArmedRaw(v); try { localStorage.setItem("daily-review-armed", v ? "1" : "0"); } catch {} };
   const setRevAt = (n) => { setRevAtRaw(n); try { localStorage.setItem("daily-review-at", String(n)); } catch {} };
   // The reminders as the day line shows them: empty brackets left off. The pinned ones stand
   // on the line all day; Reviewall walks through the rest.
@@ -2155,20 +2151,8 @@ export default function Planning({ backupRun } = {}) {
                                     };
                                     const shown = [...pinned, ...(at > 0 ? [list[at - 1]] : [])];
                                     return (
-                                      <span onClick={line.reviewall && revArmed ? step : undefined} title={line.reviewall && revArmed ? "Next reminder" : undefined} className={line.reviewall && revArmed ? "cursor-pointer" : ""}>
-                                        {line.reviewall && (
-                                          <span className="text-neutral-900">
-                                            Reviewall
-                                            <button
-                                              onClick={(e) => { e.stopPropagation(); if (revArmed) { setRevAt(0); setRevOpen(null); } setRevArmed(!revArmed); }}
-                                              title={revArmed ? "Stop stepping through reminders" : "Click, then click the line to step through reminders"}
-                                              className="mx-1 inline-flex align-middle hover:opacity-70"
-                                            >
-                                              <Play size={9} strokeWidth={2.5} fill={revArmed ? "#C1440E" : "none"} style={{ color: revArmed ? "#C1440E" : "#A3A3A3" }} />
-                                            </button>
-                                            {shown.length > 0 && ": "}
-                                          </span>
-                                        )}
+                                      <span onClick={line.reviewall ? step : undefined} title={line.reviewall ? "Next reminder" : undefined} className="cursor-pointer">
+                                        {line.reviewall && <span className="text-neutral-900">Reviewall{shown.length > 0 && ": "}</span>}
                                         {shown.map((t, i) => (
                                           <Fragment key={i}>
                                             {t}
