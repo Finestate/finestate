@@ -2149,9 +2149,11 @@ export default function Planning({ backupRun } = {}) {
                                       setRevAt(next);
                                       setRevOpen(next ? k : null);
                                     };
-                                    const shown = [...pinned, ...(at > 0 ? [list[at - 1]] : [])];
+                                    // Stepping through reminders by clicking is turned off: only the pinned ones show.
+                                    void step; void at;
+                                    const shown = [...pinned];
                                     return (
-                                      <span onClick={line.reviewall ? step : undefined} title={line.reviewall ? "Next reminder" : undefined} className="cursor-pointer">
+                                      <span>
                                         {line.reviewall && <span className="text-neutral-900">Reviewall{shown.length > 0 && ": "}</span>}
                                         {shown.map((t, i) => (
                                           <Fragment key={i}>
