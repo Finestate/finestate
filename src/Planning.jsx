@@ -299,7 +299,7 @@ const pastePlain = (e) => {
   const t = e.clipboardData?.getData("text/plain") || "";
   document.execCommand("insertText", false, t);
 };
-function RichLine({ html, onInput, onFocus, onEnter, innerRef, className, plainBack = false }) {
+function RichLine({ html, onInput, onFocus, onBlur, onKeyDown, onEnter, innerRef, className, plainBack = false }) {
   const ref = useRef(null);
   // Follows text that arrives after the first render, such as a load from storage,
   // but never rewrites itself while the caret is in it.
@@ -317,6 +317,8 @@ function RichLine({ html, onInput, onFocus, onEnter, innerRef, className, plainB
       onPaste={pastePlain}
       onInput={(e) => { if (plainBack) clearBacks(e.currentTarget); clearFonts(e.currentTarget); onInput(e.currentTarget.innerHTML); }}
       onFocus={onFocus}
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
       className={className}
     />
   );
@@ -1401,6 +1403,8 @@ export default function Planning({ backupRun } = {}) {
   }, [planReady, boards.says]);
   // Once per visit, after loading.
   const bracketsCleared = useRef(false);
+  // Which notes box has the caret, so an empty one shows its typing line only then.
+  const [noteOn, setNoteOn] = useState(null);
   useEffect(() => {
     if (!planReady || bracketsCleared.current) return;
     bracketsCleared.current = true;
@@ -2813,7 +2817,7 @@ export default function Planning({ backupRun } = {}) {
                   {inkToggle(ink, true)}
                 </div>
                 <div className="flex flex-col gap-[3px]">
-                  {NOTE_BOXES.map(([bk, name]) => (
+                  {NOTE_BOXES.map(([bk, name]) => { const blank = !String(boxNote(bk) || "").replace(/<[^>]*>|&nbsp;|\s/g, ""); return (
                     // A click anywhere in the box, its name too, starts typing in it.
                     <div
                       key={bk}
@@ -2825,12 +2829,16 @@ export default function Planning({ backupRun } = {}) {
                         plainBack
                         html={boxNote(bk)}
                         innerRef={(el) => { noteRefs.current[`bx-${bk}`] = el; }}
-                        onFocus={() => { lastBox.current = `bx-${bk}`; }}
+                        onFocus={() => { lastBox.current = `bx-${bk}`; setNoteOn(bk); }}
+                        onBlur={() => setNoteOn((v) => (v === bk ? null : v))}
                         onInput={(html) => saveBoxNote(bk, html)}
-                        className="rich-line note-plain block min-h-[15px] w-full whitespace-pre-wrap break-words text-[11px] font-medium leading-[15px] text-neutral-900 outline-none"
+                        // Empty, a Backspace takes the blank line away and leaves just the name row.
+                        onKeyDown={(e) => { if (e.key === "Backspace" && !e.currentTarget.textContent.trim()) { e.preventDefault(); e.currentTarget.innerHTML = ""; saveBoxNote(bk, ""); e.currentTarget.blur(); } }}
+                        // Nothing written: no blank line under the name, until the box is clicked.
+                        className={`rich-line note-plain block ${blank && noteOn !== bk ? "h-0 overflow-hidden" : "min-h-[15px]"} w-full whitespace-pre-wrap break-words text-[11px] font-medium leading-[15px] text-neutral-900 outline-none`}
                       />
                     </div>
-                  ))}
+                  ); })}
                 </div>
               </div>
             );
