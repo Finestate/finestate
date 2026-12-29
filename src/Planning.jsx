@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Minus, Pin, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, List, ChevronsRight, ChevronsLeft, X, GripVertical, Calendar, Download, ListPlus } from "lucide-react";
+import { Plus, Pin, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, List, ChevronsRight, ChevronsLeft, X, GripVertical, Calendar, Download, ListPlus } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import { DatePicker, parseDate } from "./LegalDocuments.jsx";
 
@@ -2308,22 +2308,6 @@ export default function Planning({ backupRun } = {}) {
                 {/* Finestate: Errands (its own column, right after Meetings), then Y. */}
                 {(b === "master" ? ["errand", "rest"] : ["core", "rest"]).map((col) => { const gi = col === "core" ? 0 : 1; const tail = col === "errand" ? "errand" : "rest"; return (
                   <div key={col} className={`${col === "rest" ? "order-3" : "order-2"} ${b === "master" ? (col === "rest" ? "col-start-2 row-span-3 row-start-1" : "col-start-3 row-span-3 row-start-1") : ""} ${isRed(`${b}-${col}`) ? "ink-red" : ""} relative min-w-0 self-stretch border-[3px] border-[#C1440E] p-1.5`}>
-                    {/* Purple plus, top right: opens every sub list in this box at once, then a minus shuts them all. */}
-                    {HYPER_ONLY.includes(b) && (() => {
-                      const gs = colGroups(b, col);
-                      const withSubs = gs.flatMap((g) => (points[g] || []).filter((p) => (p.subs || []).length));
-                      if (!withSubs.length) return null;
-                      const allOpen = withSubs.every((p) => !p.subsClosed);
-                      return (
-                        <button
-                          onClick={() => savePoints(b, { ...boards[b].points, ...Object.fromEntries(gs.map((g) => [g, (boards[b].points[g] || []).map((p) => ((p.subs || []).length ? { ...p, subsClosed: allOpen } : p))])) })}
-                          title={allOpen ? "Close all sub lists" : "Open all sub lists"}
-                          className="absolute right-1.5 top-1.5 z-10 flex h-[15px] items-center text-[#9D00FF] hover:opacity-70"
-                        >
-                          {allOpen ? <Minus size={12} strokeWidth={3} /> : <Plus size={12} strokeWidth={3} />}
-                        </button>
-                      );
-                    })()}
                     <div
                       className="flex h-full flex-col gap-1"
                       onDragOver={(e) => {
@@ -2475,8 +2459,9 @@ export default function Planning({ backupRun } = {}) {
                             // it); once a line is typed, it only opens and closes the list.
                             <button
                               onClick={() => {
+                                // Sub lists are always open now, so once one exists this does nothing.
                                 if ((it.subs || []).length) {
-                                  savePoints(b, { ...boards[b].points, [g]: boards[b].points[g].map((p) => (p.id === it.id ? { ...p, subsClosed: !p.subsClosed } : p)) });
+                                  return;
                                 } else if (subDraft?.pid === it.id) {
                                   setSubDraft(null);
                                 } else {
@@ -2485,7 +2470,7 @@ export default function Planning({ backupRun } = {}) {
                                   setEditing(id);
                                 }
                               }}
-                              title={(it.subs || []).length ? (it.subsClosed ? "Open the sub list" : "Close the sub list") : "Set up a sub list under this one"}
+                              title={(it.subs || []).length ? "Has a sub list" : "Set up a sub list under this one"}
                               // Green until a list exists, then the same purple as its name on the day line.
                               className={`flex h-[15px] shrink-0 items-center ${(it.subs || []).length ? "text-[#9D00FF] hover:opacity-70" : "text-[#0f766e] hover:text-[#0c5e57]"}`}
                             >
@@ -2520,7 +2505,7 @@ export default function Planning({ backupRun } = {}) {
                         {(() => {
                         const draft = !(it.subs || []).length && subDraft?.pid === it.id;
                         const subRows = draft ? [{ id: subDraft.id, text: "" }] : it.subs || [];
-                        return ((subRows.length > 0 && !it.subsClosed) || draft) && (
+                        return (subRows.length > 0 || draft) && (
                           // The whole list takes the drop, so letting go on the marker or a gap still lands.
                           <div
                             className="mt-1 flex flex-col gap-1"
