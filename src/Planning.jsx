@@ -1416,12 +1416,12 @@ export default function Planning({ backupRun } = {}) {
   // when the point is ticked and its red name is clicked.
   const saveSubs = (b, g, id, subs) =>
     savePoints(b, { ...boards[b].points, [g]: boards[b].points[g].map((p) => (p.id === id ? { ...p, subs } : p)) });
-  // The first line of a new sub list: the point's brackets read "as per list below"
-  // (unless something is in them already), carried onto any day line holding it.
+  // The first line of a new sub list: the point's brackets become "(asperlistbelow)",
+  // replacing whatever was in them, carried onto any day line holding it.
   const startSubs = (b, g, id, subs) => {
     const pts = boards[b].points;
     const old = pts[g].find((p) => p.id === id)?.code || "";
-    const code = old && !codeBrackets(old) ? `${shortCode(old)} (as per list below)` : old;
+    const code = old ? `${shortCode(old)} (asperlistbelow)` : old;
     savePoints(b, { ...pts, [g]: pts[g].map((p) => (p.id === id ? { ...p, subs, code } : p)) });
     if (old && old !== code) {
       const was = tickKey(b, g, old), now = tickKey(b, g, code);
