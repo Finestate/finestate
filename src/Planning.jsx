@@ -1412,6 +1412,28 @@ export default function Planning({ backupRun } = {}) {
     const errand = list.map((p) => { if (!p.code || !EMPTY.test(p.code)) return p; map[p.code] = p.code.replace(EMPTY, ""); return { ...p, code: map[p.code] }; });
     patchBoard("master", { points: { ...boards.master.points, errand }, lines: boards.master.lines.map((l) => ({ ...l, codes: l.codes.map((c) => map[c] || c) })) });
   }, [planReady, boards.master?.points?.errand]);
+  // Every point that already has a sub list reads "NAME (asperlistbelow)", once per visit,
+  // and the day lines holding it follow.
+  const listLabelled = useRef(false);
+  useEffect(() => {
+    if (!planReady || listLabelled.current) return;
+    listLabelled.current = true;
+    for (const b of Object.keys(boards)) {
+      const pts = boards[b]?.points;
+      if (!pts || !boards[b].lines) continue;
+      const remap = {};
+      let changed = false;
+      const next = Object.fromEntries(Object.entries(pts).map(([g, list]) => [g, Array.isArray(list) ? list.map((p) => {
+        if (!p?.code || !(p.subs || []).some((x) => String(x.text || "").trim())) return p;
+        const code = `${shortCode(p.code)} (asperlistbelow)`;
+        if (code === p.code) return p;
+        changed = true;
+        remap[tickKey(b, g, p.code)] = tickKey(b, g, code);
+        return { ...p, code };
+      }) : list]));
+      if (changed) patchBoard(b, { points: next, lines: boards[b].lines.map((l) => ({ ...l, codes: l.codes.map((c) => remap[c] || c) })) });
+    }
+  }, [planReady]);
   // A point's sub list: plain lines under it, no tick boxes. They show on the day line
   // when the point is ticked and its red name is clicked.
   const saveSubs = (b, g, id, subs) =>
