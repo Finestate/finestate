@@ -1416,6 +1416,18 @@ export default function Planning({ backupRun } = {}) {
   // when the point is ticked and its red name is clicked.
   const saveSubs = (b, g, id, subs) =>
     savePoints(b, { ...boards[b].points, [g]: boards[b].points[g].map((p) => (p.id === id ? { ...p, subs } : p)) });
+  // The first line of a new sub list: the point's brackets read "as per list below"
+  // (unless something is in them already), carried onto any day line holding it.
+  const startSubs = (b, g, id, subs) => {
+    const pts = boards[b].points;
+    const old = pts[g].find((p) => p.id === id)?.code || "";
+    const code = old && !codeBrackets(old) ? `${shortCode(old)} (as per list below)` : old;
+    savePoints(b, { ...pts, [g]: pts[g].map((p) => (p.id === id ? { ...p, subs, code } : p)) });
+    if (old && old !== code) {
+      const was = tickKey(b, g, old), now = tickKey(b, g, code);
+      saveLines(b, boards[b].lines.map((l) => ({ ...l, codes: l.codes.map((c) => (c === was ? now : c)) })));
+    }
+  };
   const addSub = (b, g, it, afterId = null) => {
     const subs = (it.subs || []).slice();
     const at = afterId ? subs.findIndex((x) => x.id === afterId) + 1 : subs.length;
@@ -2558,7 +2570,7 @@ export default function Planning({ backupRun } = {}) {
                                       const text = e.target.value.replace(/\r?\n/g, "");
                                       if (!draft) saveSubs(b, g, it.id, it.subs.map((y) => (y.id === x.id ? { ...y, text } : y)));
                                       // The first letter typed makes the line real, under the same id so the cursor stays.
-                                      else if (text) { saveSubs(b, g, it.id, [{ id: x.id, text }]); setSubDraft(null); }
+                                      else if (text) { startSubs(b, g, it.id, [{ id: x.id, text }]); setSubDraft(null); }
                                     }}
                                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
                                     className="whitespace-pre-wrap break-all bg-transparent leading-[15px] text-[#9D00FF] outline-none"
