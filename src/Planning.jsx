@@ -1932,7 +1932,7 @@ export default function Planning({ backupRun } = {}) {
               onClick={(e) => { e.stopPropagation(); toggleSubOpen(key); }}
               title={subOpen.includes(key) ? "Close the sub list" : "Open the sub list"}
               // The one whose list is open is white on purple, with no padding, so it takes exactly the space it always did.
-              className={subOpen.includes(key) ? "cursor-pointer bg-[#9D00FF] text-white" : "cursor-pointer text-[#9D00FF]"}
+              className={subOpen.includes(key) ? "cursor-pointer bg-[#1D4ED8] text-white" : "cursor-pointer text-[#1D4ED8]"}
             >
               {x.s}
             </CodeHint>
@@ -2222,7 +2222,7 @@ export default function Planning({ backupRun } = {}) {
               return lists.length > 0 && (
                 <div className="-mt-[2px] px-2 pb-[3px] text-[11px] leading-[15px]">
                   {lists.flatMap((it) => subsOf(it)).map((x) => (
-                    <p key={x.id} style={levelOf(x) ? { paddingLeft: `${12 * levelOf(x)}px` } : undefined} className="whitespace-pre-wrap break-words text-[#9D00FF]">{x.text}</p>
+                    <p key={x.id} style={levelOf(x) ? { paddingLeft: `${12 * levelOf(x)}px` } : undefined} className="whitespace-pre-wrap break-words text-[#1D4ED8]">{x.text}</p>
                   ))}
                 </div>
               );
@@ -2491,7 +2491,7 @@ export default function Planning({ backupRun } = {}) {
                               }}
                               title={(it.subs || []).length ? "Has a sub list" : "Set up a sub list under this one"}
                               // Green until a list exists, then the same purple as its name on the day line.
-                              className={`flex h-[15px] shrink-0 items-center ${(it.subs || []).length ? "text-[#9D00FF] hover:opacity-70" : "text-[#0f766e] hover:text-[#0c5e57]"}`}
+                              className={`flex h-[15px] shrink-0 items-center ${(it.subs || []).length ? "text-[#1D4ED8] hover:opacity-70" : "text-[#0f766e] hover:text-[#0c5e57]"}`}
                             >
                               <ListPlus size={11} strokeWidth={2.75} />
                             </button>
@@ -2559,7 +2559,7 @@ export default function Planning({ backupRun } = {}) {
                                   // A stepped in line sits further right, a step at a time; nothing folds, every level shows.
                                   style={levelOf(x) ? { marginLeft: `${20 * levelOf(x)}px` } : undefined}
                                   // The blank line waiting to be typed into is a plain dashed grey: nothing is saved yet.
-                                  className={`flex items-start gap-1 rounded border bg-white py-0.5 pl-1.5 pr-1.5 text-[11px] font-semibold text-[#9D00FF] ${draft ? "border-dashed border-neutral-300" : "border-[#9D00FF]"} ${dragS?.id === it.id && dragS.index === si ? "opacity-40" : ""}`}
+                                  className={`flex items-start gap-1 rounded border bg-white py-0.5 pl-1.5 pr-1.5 text-[11px] font-semibold text-[#1D4ED8] ${draft ? "border-dashed border-neutral-300" : "border-[#1D4ED8]"} ${dragS?.id === it.id && dragS.index === si ? "opacity-40" : ""}`}
                                 >
                                   <AutoTextarea
                                     boxRef={(el) => { if (el && editing === x.id && document.activeElement !== el) el.focus(); }}
@@ -2573,20 +2573,20 @@ export default function Planning({ backupRun } = {}) {
                                       else if (text) { startSubs(b, g, it.id, [{ id: x.id, text }]); setSubDraft(null); }
                                     }}
                                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
-                                    className="whitespace-pre-wrap break-all bg-transparent leading-[15px] text-[#9D00FF] outline-none"
+                                    className="whitespace-pre-wrap break-all bg-transparent leading-[15px] text-[#1D4ED8] outline-none"
                                   />
                                   {draft ? (
                                     <button onClick={() => setSubDraft(null)} title="Remove this line" className="flex h-[15px] shrink-0 items-center text-neutral-400 hover:text-neutral-900">
                                       <Trash2 size={11} />
                                     </button>
                                   ) : (<>
-                                  <button onClick={() => addSub(b, g, it, x.id)} title="Add a line under this one" className="flex h-[15px] shrink-0 items-center text-[#9D00FF] hover:opacity-70">
+                                  <button onClick={() => addSub(b, g, it, x.id)} title="Add a line under this one" className="flex h-[15px] shrink-0 items-center text-[#1D4ED8] hover:opacity-70">
                                     <Plus size={11} strokeWidth={3} />
                                   </button>
-                                  <button onClick={() => saveSubs(b, g, it.id, it.subs.map((y) => (y.id === x.id ? stepLevel(y, -1) : y)))} title="Step out" className="flex h-[15px] shrink-0 items-center text-[#9D00FF] opacity-60 hover:opacity-100">
+                                  <button onClick={() => saveSubs(b, g, it.id, it.subs.map((y) => (y.id === x.id ? stepLevel(y, -1) : y)))} title="Step out" className="flex h-[15px] shrink-0 items-center text-[#1D4ED8] opacity-60 hover:opacity-100">
                                     <ChevronsLeft size={11} />
                                   </button>
-                                  <button onClick={() => saveSubs(b, g, it.id, it.subs.map((y) => (y.id === x.id ? stepLevel(y, 1) : y)))} title="Step in" className="flex h-[15px] shrink-0 items-center text-[#9D00FF] opacity-60 hover:opacity-100">
+                                  <button onClick={() => saveSubs(b, g, it.id, it.subs.map((y) => (y.id === x.id ? stepLevel(y, 1) : y)))} title="Step in" className="flex h-[15px] shrink-0 items-center text-[#1D4ED8] opacity-60 hover:opacity-100">
                                     <ChevronsRight size={11} />
                                   </button>
                                   <span
@@ -2594,11 +2594,11 @@ export default function Planning({ backupRun } = {}) {
                                     onDragStart={(e) => { e.stopPropagation(); setDragS({ id: it.id, index: si }); }}
                                     onDragEnd={() => { setDragS(null); setDropS(null); }}
                                     title="Drag to move"
-                                    className="flex h-[15px] shrink-0 cursor-grab items-center text-[#9D00FF] active:cursor-grabbing"
+                                    className="flex h-[15px] shrink-0 cursor-grab items-center text-[#1D4ED8] active:cursor-grabbing"
                                   >
                                     <GripVertical size={11} />
                                   </span>
-                                  <button onClick={() => ask(() => saveSubs(b, g, it.id, it.subs.filter((y) => y.id !== x.id)))} title="Remove this line" className="flex h-[15px] shrink-0 items-center text-[#9D00FF] hover:opacity-70">
+                                  <button onClick={() => ask(() => saveSubs(b, g, it.id, it.subs.filter((y) => y.id !== x.id)))} title="Remove this line" className="flex h-[15px] shrink-0 items-center text-[#1D4ED8] hover:opacity-70">
                                     <Trash2 size={11} />
                                   </button>
                                   </>)}
