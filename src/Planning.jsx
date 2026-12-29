@@ -1909,12 +1909,19 @@ export default function Planning({ backupRun } = {}) {
     const items = codes.map((c) => ({ c, s: shortCode(c) })).filter((x) => x.s);
     const word = (x, k) => {
       const it = (gs ? gs.flatMap((g) => boards[b].points[g] || []) : allPoints(b)).find((p) => p.code === x.c);
+      const key = `${b}-${idx}-${it?.id}`;
       return (
         <Fragment key={x.c}>
           {k > 0 && "-"}
           {subsOf(it).length ? (
-            // A name with a sub list is purple. Its list is always open under the line.
-            <CodeHint hint={codeBrackets(x.c)} className="text-[#9D00FF]">
+            // A name with a sub list is purple, and a click opens or closes the list under the line.
+            <CodeHint
+              hint={codeBrackets(x.c)}
+              onClick={(e) => { e.stopPropagation(); toggleSubOpen(key); }}
+              title={subOpen.includes(key) ? "Close the sub list" : "Open the sub list"}
+              // The one whose list is open is white on purple, with no padding, so it takes exactly the space it always did.
+              className={subOpen.includes(key) ? "cursor-pointer bg-[#9D00FF] text-white" : "cursor-pointer text-[#9D00FF]"}
+            >
               {x.s}
             </CodeHint>
           ) : codeBrackets(x.c) ? <CodeHint hint={codeBrackets(x.c)}>{x.s}</CodeHint> : x.s}
@@ -2196,10 +2203,10 @@ export default function Planning({ backupRun } = {}) {
               )}
             </div>
 
-            {/* Sub lists, always open: just the point's lines, in purple, snug under the day line with no
+            {/* Open sub lists: just the point's lines, in purple, snug under the day line with no
                 gaps, on the same left edge as the words above. */}
             {(() => {
-              const lists = MEETING_BOARDS.includes(b) ? [] : [...HYPER_GROUPS, "core", ...REST_GROUPS].filter((g) => isShown(b, g)).flatMap((g) => (boards[b].points[g] || []).filter((it) => line.codes.includes(tickKey(b, g, it.code)) && subsOf(it).length));
+              const lists = MEETING_BOARDS.includes(b) ? [] : [...HYPER_GROUPS, "core", ...REST_GROUPS].filter((g) => isShown(b, g)).flatMap((g) => (boards[b].points[g] || []).filter((it) => line.codes.includes(tickKey(b, g, it.code)) && subsOf(it).length && subOpen.includes(`${b}-${idx}-${it.id}`)));
               return lists.length > 0 && (
                 <div className="-mt-[2px] px-2 pb-[3px] text-[11px] leading-[15px]">
                   {lists.flatMap((it) => subsOf(it)).map((x) => (
