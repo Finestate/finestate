@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ask } from "./funnel/api.js";
 // The feed list ships with the page itself, so the Sources tab shows at once.
 import { FEEDS } from "../api/_feeds.js";
-import { Brain, CandlestickChart, Crosshair, Eye, Lightbulb, RotateCw, Rss, TrendingUp } from "lucide-react";
+import { Brain, CandlestickChart, Crosshair, Eye, Gem, Sigma, Lightbulb, RotateCw, Rss, TrendingUp } from "lucide-react";
 import { BAR_BG, FRAME, INK, LINE, ORANGE } from "./funnel/theme.js";
 import { makeModule, makePanel } from "./funnel/module.js";
 import { sinceLabel } from "./funnel/since.js";
@@ -203,6 +203,9 @@ export default function Funnel() {
   const [space, setSpace] = useState(held);
   const [tab, setTabRaw] = useState(() => { try { return localStorage.getItem(TAB_KEY) || "map"; } catch { return "map"; } });
   const setTab = (t) => { setTabRaw(t); try { localStorage.setItem(TAB_KEY, t); } catch {} };
+  // Master tabs: VALUE holds the four step tabs, QUANT is still to be built.
+  const [top, setTopRaw] = useState(() => { try { return localStorage.getItem("finestate.funnel.top") || "value"; } catch { return "value"; } });
+  const setTop = (t) => { setTopRaw(t); try { localStorage.setItem("finestate.funnel.top", t); } catch {} };
 
   useEffect(() => {
     let alive = true;
@@ -223,6 +226,19 @@ export default function Funnel() {
 
   return (
     <div style={{ color: INK }}>
+      {/* Master tabs, the same boxes as the step tabs under them. */}
+      <div className="mb-2 flex gap-1.5">
+        {[["value", "Value", Gem], ["quant", "Quant", Sigma]].map(([id, name, Icon]) => (
+          <button key={id} onClick={() => setTop(id)} className="flex h-[21px] w-[170px] items-center justify-center gap-1 border border-black px-2 text-[11px] font-bold uppercase leading-[15px]" style={{ backgroundColor: top === id ? BAR_BG : "#fff" }}>
+            <Icon size={11} strokeWidth={2.5} style={{ color: ORANGE }} />
+            {name}
+          </button>
+        ))}
+      </div>
+      {top === "quant" && (
+        <div className="border border-black bg-white"><Empty title="Quant" /></div>
+      )}
+      {top === "value" && (<>
       {/* The tabs: one per step, each its own box, apart from each other and from the table. The open one is filled. */}
       <div className="mb-2 flex gap-1.5">
         {TABS.map(({ id, name, Icon }) => (
@@ -243,6 +259,7 @@ export default function Funnel() {
         {tab === "picks" && <Empty title="Investment picking" />}
         {tab === "sources" && <SourcesPane extra={list?.feeds || []} onAdd={list ? addFeed : null} />}
       </div>
+      </>)}
     </div>
   );
 }
