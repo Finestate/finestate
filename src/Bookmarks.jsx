@@ -85,12 +85,21 @@ export default function Bookmarks({ backupRun } = {}) {
   };
   // Editing one link in place: its name and its address.
   const [editing, setEditing] = useState(null); // { si, gi, bi, title, href }
+  // The green plus on a row opens a blank link right under it, ready to type into.
+  // Left without an address, the blank goes away again; nothing is saved till then.
+  const dropBlank = (e) => setData((d) => ({ ...d, sections: d.sections.map((sec, i) => (i !== e.si ? sec : { ...sec, groups: sec.groups.map((g, j) => (j !== e.gi ? g : g.filter((_, k) => k !== e.bi))) })) }));
+  const addBelow = (si, gi, bi) => {
+    if (editing?.fresh) dropBlank(editing);
+    setData((d) => ({ ...d, sections: d.sections.map((sec, i) => (i !== si ? sec : { ...sec, groups: sec.groups.map((g, j) => (j !== gi ? g : [...g.slice(0, bi + 1), { title: "", href: "" }, ...g.slice(bi + 1)])) })) }));
+    setEditing({ si, gi, bi: bi + 1, title: "", href: "", fresh: true });
+  };
+  const cancelEdit = () => { if (editing?.fresh) dropBlank(editing); setEditing(null); };
   const saveEdit = () => {
     const e = editing;
     setEditing(null);
     if (!e) return;
     let href = e.href.trim();
-    if (!href) return;
+    if (!href) { if (e.fresh) dropBlank(e); return; }
     if (!/^https?:\/\//i.test(href)) href = "https://" + href;
     const title = e.title.trim() || href;
     const sections = data.sections.map((sec, i) =>
@@ -293,7 +302,8 @@ export default function Bookmarks({ backupRun } = {}) {
                             autoFocus={f === "title"}
                             value={editing[f]}
                             onChange={(e) => setEditing({ ...editing, [f]: e.target.value })}
-                            onKeyDown={(e) => { if (e.key === "Enter") saveEdit(); if (e.key === "Escape") setEditing(null); }}
+                            onKeyDown={(e) => { if (e.key === "Enter") saveEdit(); if (e.key === "Escape") cancelEdit(); }}
+                            placeholder={f === "title" ? "Name" : "Link"}
                             className={`${w} min-w-0 border border-neutral-500 bg-white px-1 text-[11px] leading-[15px] text-neutral-900 outline-none`}
                           />
                         ))}
@@ -319,6 +329,11 @@ export default function Bookmarks({ backupRun } = {}) {
                         {b.title}
                       </span>
                     </a>
+                    )}
+                    {!isEdit && (
+                    <button onClick={() => addBelow(si, gi, bi)} title="Add a link below this one" className="shrink-0 text-[#0f766e] hover:text-[#0c5e57]">
+                      <Plus size={11} strokeWidth={3} />
+                    </button>
                     )}
                     {!isEdit && (
                     <button
