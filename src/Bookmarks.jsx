@@ -290,7 +290,7 @@ export default function Bookmarks({ backupRun } = {}) {
                   >
                     {isEdit ? (
                       <>
-                        {[["title", "w-1/3"], ["href", "flex-1"]].map(([f, w]) => (
+                        {[["title", "flex-1 basis-0"], ["href", "flex-1 basis-0"]].map(([f, w]) => (
                           <input
                             key={f}
                             autoFocus={f === "title"}
