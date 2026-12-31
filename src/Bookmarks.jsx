@@ -279,7 +279,7 @@ export default function Bookmarks({ backupRun } = {}) {
                   <div key={bi}>
                   {marked && dropAt.bi === bi && <div className="h-[2px] w-full bg-[#C1440E]" />}
                   <div
-                    className={`flex items-center gap-1.5 border border-neutral-300 bg-white px-1.5 ${drag && drag.si === si && drag.gi === gi && drag.bi === bi ? "opacity-40" : ""}`}
+                    className={`flex items-center gap-1.5 border px-1.5 ${isEdit ? "border-[#E3C98F] bg-[#FFF8E6]" : "border-neutral-300 bg-white"} ${drag && drag.si === si && drag.gi === gi && drag.bi === bi ? "opacity-40" : ""}`}
                     onDragOver={(e) => {
                       if (!drag) return;
                       e.preventDefault();
@@ -298,10 +298,11 @@ export default function Bookmarks({ backupRun } = {}) {
                             onChange={(e) => setEditing({ ...editing, [f]: e.target.value })}
                             onKeyDown={(e) => { if (e.key === "Enter") saveEdit(); if (e.key === "Escape") cancelEdit(); }}
                             placeholder={f === "title" ? "Name" : "Link"}
-                            className={`${w} min-w-0 border border-neutral-500 bg-white px-1 text-[11px] leading-[15px] text-neutral-900 outline-none`}
+                            className={`${w} my-[2px] h-[15px] min-w-0 rounded-sm bg-white px-1 text-[11px] leading-[15px] text-neutral-900 outline-none ring-1 ring-[#E3C98F] placeholder:text-neutral-400 focus:ring-[#9c7c33]`}
                           />
                         ))}
-                        <button onClick={saveEdit} className="shrink-0 text-[11px] font-semibold text-[#0f766e] underline underline-offset-2 hover:text-[#0c5e57]">Save</button>
+                        <button onClick={saveEdit} className="h-[15px] shrink-0 rounded-sm bg-[#0f766e] px-1.5 text-[10px] font-bold uppercase leading-[15px] text-white hover:bg-[#0c5e57]">Save</button>
+                        <button onClick={cancelEdit} title="Cancel" className="shrink-0 text-neutral-400 hover:text-neutral-900"><X size={11} /></button>
                       </>
                     ) : (
                     <a
