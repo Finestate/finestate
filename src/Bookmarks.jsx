@@ -210,12 +210,6 @@ export default function Bookmarks({ backupRun } = {}) {
         {/* Title: the page's own mark and its name. */}
         <div className="flex h-[21px] items-center gap-1.5 border-b border-black px-2" style={{ backgroundColor: BAR_BG }}>
           <span className="text-[11px] font-bold uppercase leading-[15px] tracking-[0.06em] text-neutral-900">Bookmarks</span>
-          {/* The mark beside the name adds a bookmark. */}
-          {!empty && (
-            <button onClick={() => setAdding({ title: "", href: "", col: 0 })} title="Add a bookmark" className="flex items-center text-neutral-900 hover:text-[#0f766e]">
-              <Bookmark size={12} strokeWidth={2.5} className="fill-current" />
-            </button>
-          )}
           <span className="flex-1" />
           {!empty && (
             <button onClick={downloadBackup} title="Download a backup of all bookmarks" className="text-neutral-900 hover:text-[#9c7c33]">
@@ -371,7 +365,9 @@ export default function Bookmarks({ backupRun } = {}) {
                     onDragOver={(e) => { if (drag) { e.preventDefault(); setDropAt({ si, gi, bi: 0 }); } }}
                     className="flex h-[19px] items-center justify-between text-[11px] text-neutral-400"
                   >
-                    Drag links here
+                    <button onClick={() => addBelow(si, gi, -1)} title="Add a link" className="flex items-center gap-1 text-[#0f766e] hover:text-[#0c5e57]">
+                      <Plus size={11} strokeWidth={3} />Add a link
+                    </button>
                     <button onClick={() => removeBox(si, gi)} title="Remove this empty box" className="text-neutral-400 hover:text-[#C1440E]">
                       <X size={11} />
                     </button>
