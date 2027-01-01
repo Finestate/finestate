@@ -45,7 +45,7 @@ function AiControl() {
   // Nothing here runs by itself. COPY puts the whole workflow on the clipboard, to paste into
   // Claude Code when the month is ready; Claude then confirms and waits for the go.
   const copy = (r) => {
-    const text = `${r.name}\n\n${[r.what, ...bullets(r.prompt)].filter(Boolean).map((x) => `- ${x}`).join("\n")}\n\nDo not start yet. Confirm you have understood, then wait for me to say go.`;
+    const text = `${r.name}\n\n${[r.what, ...bullets(r.prompt)].filter(Boolean).map((x) => `- ${x}`).join("\n")}\n\nDo not start yet. First give me a full summary of what you will do, step by step, with the exact folder and files it will touch, then wait for me to say go.`;
     navigator.clipboard.writeText(text).then(() => { setCopied(r.id); setTimeout(() => setCopied(null), 1500); });
   };
 
