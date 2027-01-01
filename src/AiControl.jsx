@@ -13,7 +13,7 @@ const SUB_BG = "#FFE4B3"; // the second row, same band colour as AI updates
 const head = "flex items-center border-r border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900";
 const cell = "border-r border-black px-1.5 py-[1px]";
 // Name and where it runs side by side, then the details (what it does, then the prompt as bullets), then Start.
-const cols = "minmax(0,1fr) minmax(0,3.5fr) minmax(0,1.5fr) 100px 100px";
+const cols = "minmax(0,1fr) minmax(0,5fr) 100px 100px";
 
 // Admin > AI guides: two tabs, AI updates first, then AI control. The open tab is remembered.
 const TABS = [["updates", "AI updates"], ["control", "AI control"]];
@@ -99,7 +99,6 @@ function AiControl() {
       <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: SUB_BG }}>
         <span className={head}>Name</span>
         <span className={head}>Details</span>
-        <span className={head}>Mechanics</span>
         <span className={head}>Supporting</span>
         <span className={`${head} border-r-0`}>Start</span>
       </div>
@@ -118,10 +117,6 @@ function AiControl() {
           <ul className="list-disc border-r border-black py-[1px] pl-5 pr-1.5 [overflow-wrap:anywhere]">
             {/* The short steps show here; COPY still hands Claude the full prompt. */}
             {(r.steps?.length ? r.steps : [r.what, ...bullets(r.prompt)]).filter(Boolean).map((x, k) => <li key={k}>{/[.!?:]$/.test(x) ? x : `${x}.`}</li>)}
-          </ul>
-          {/* How it works under the hood, as bullets: what Claude takes control of and how. */}
-          <ul className="list-disc border-r border-black py-[1px] pl-5 pr-1.5 [overflow-wrap:anywhere]">
-            {(r.mech?.length ? r.mech : [r.where]).filter(Boolean).map((x, k) => <li key={k}>{/[.!?:]$/.test(x) ? x : `${x}.`}</li>)}
           </ul>
           <div className={cell}>
             <AreaPick value={r.area || ""} onPick={(v) => setArea(r.id, v)} />
