@@ -8,7 +8,7 @@ import AiUpdates from "./AiUpdates.jsx";
 // public repo, since the prompts name private folders and clients.
 const DOC_ID = "ai_prompts";
 const BAR_BG = "#F2C46D";
-const SUB_BG = "#FFF4DE";
+const SUB_BG = "#FFE4B3"; // the second row, same band colour as AI updates
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const day = (t) => { if (!t) return ""; const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
 const head = "flex items-center border-r border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900";
