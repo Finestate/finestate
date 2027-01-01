@@ -79,7 +79,11 @@ function AiControl() {
       {rows && !rows.length && <div className="px-1.5 py-[1px] text-[11px] leading-[15px] text-neutral-900">Nothing here yet.</div>}
       {/* Read only: rows are set up together in chat and written in by Claude. The last row
           has no line of its own, so the table's frame is the only line at the foot. */}
-      {(rows || []).map((r, i) => (
+      {/* Grouped by area in the dropdown's order (none picked yet goes last), A to Z by name inside each. */}
+      {[...(rows || [])].sort((x, y) => {
+        const ax = AREAS.indexOf(x.area), ay = AREAS.indexOf(y.area);
+        return (ax < 0 ? 99 : ax) - (ay < 0 ? 99 : ay) || String(x.name || "").localeCompare(String(y.name || ""));
+      }).map((r, i) => (
         <div key={r.id} className={`grid text-[11px] leading-[15px] text-neutral-900 ${i < rows.length - 1 ? "border-b border-black" : ""}`} style={{ gridTemplateColumns: cols }}>
           <div className={`${cell} font-semibold`}>{r.name}</div>
           <div className={cell}>{r.where}</div>
