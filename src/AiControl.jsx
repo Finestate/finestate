@@ -7,6 +7,11 @@ import AiUpdates from "./AiUpdates.jsx";
 // so they live in one place instead of being retyped. Kept in Supabase, never in this
 // public repo, since the prompts name private folders and clients.
 const DOC_ID = "ai_prompts";
+// Each bullet: a capital after every colon, and a period at the end.
+const tidy = (x) => {
+  const s = String(x).replace(/:\s*([a-z])/g, (m, c) => `: ${c.toUpperCase()}`);
+  return /[.!?:]$/.test(s) ? s : `${s}.`;
+};
 const AREAS = ["Personal", "Silx", "Says Media", "Servefast"];
 const BAR_BG = "#F2C46D";
 const SUB_BG = "#FFE4B3"; // the second row, same band colour as AI updates
@@ -116,7 +121,7 @@ function AiControl() {
           <div className={`${cell} font-semibold`}>{r.name}</div>
           <ul className="list-disc border-r border-black py-[1px] pl-5 pr-1.5 [overflow-wrap:anywhere]">
             {/* The short steps show here; COPY still hands Claude the full prompt. */}
-            {(r.steps?.length ? r.steps : [r.what, ...bullets(r.prompt)]).filter(Boolean).map((x, k) => <li key={k}>{/[.!?:]$/.test(x) ? x : `${x}.`}</li>)}
+            {(r.steps?.length ? r.steps : [r.what, ...bullets(r.prompt)]).filter(Boolean).map((x, k) => <li key={k}>{tidy(x)}</li>)}
           </ul>
           <div className={`${cell} pt-[4px]`}>
             <AreaPick value={r.area || ""} onPick={(v) => setArea(r.id, v)} />
