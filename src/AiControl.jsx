@@ -28,10 +28,12 @@ export default function AiGuides() {
         ))}
       </div>
       <div className="w-full border border-black bg-white">
-        <div className="flex items-center border-b border-black px-1.5 py-[1px]" style={{ backgroundColor: BAR_BG }}>
-          <span className="text-[11px] font-bold uppercase leading-[15px] text-neutral-900">{tab === "updates" ? "AI updates" : "AI control"}</span>
-        </div>
-        {tab === "updates" ? <AiUpdates /> : <AiControl />}
+        {tab === "updates" ? <AiUpdates barBg={BAR_BG} /> : (<>
+          <div className="flex items-center border-b border-black px-1.5 py-[1px]" style={{ backgroundColor: BAR_BG }}>
+            <span className="text-[11px] font-bold uppercase leading-[15px] text-neutral-900">AI control</span>
+          </div>
+          <AiControl />
+        </>)}
       </div>
     </div>
   );
