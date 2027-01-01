@@ -10,8 +10,8 @@ const BAR_BG = "#F2C46D";
 const SUB_BG = "#FFE4B3"; // the second row, same band colour as AI updates
 const head = "flex items-center border-r border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900";
 const cell = "border-r border-black px-1.5 py-[1px]";
-// Name, what it does and where it runs share half the width equally; the prompt takes the other half.
-const cols = "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,3fr) 90px";
+// Name and where it runs side by side, then the details (what it does, then the prompt as bullets), then Start.
+const cols = "minmax(0,1fr) minmax(0,1fr) minmax(0,4fr) 90px";
 
 // Admin > AI guides: two tabs, AI updates first, then AI control. The open tab is remembered.
 const TABS = [["updates", "AI updates"], ["control", "AI control"]];
@@ -44,7 +44,7 @@ function AiControl() {
   // Nothing here runs by itself. COPY puts the whole workflow on the clipboard, to paste into
   // Claude Code when the month is ready; Claude then confirms and waits for the go.
   const copy = (r) => {
-    const text = `${r.name}\n\n${bullets(r.prompt).map((x) => `- ${x}`).join("\n")}\n\nDo not start yet. Confirm you have understood, then wait for me to say go.`;
+    const text = `${r.name}\n\n${[r.what, ...bullets(r.prompt)].filter(Boolean).map((x) => `- ${x}`).join("\n")}\n\nDo not start yet. Confirm you have understood, then wait for me to say go.`;
     navigator.clipboard.writeText(text).then(() => { setCopied(r.id); setTimeout(() => setCopied(null), 1500); });
   };
 
@@ -60,9 +60,8 @@ function AiControl() {
     <div className="w-full">
       <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: SUB_BG }}>
         <span className={head}>Name</span>
-        <span className={head}>What it does</span>
         <span className={head}>Where it runs</span>
-        <span className={head}>Prompt</span>
+        <span className={head}>Details</span>
         <span className={`${head} border-r-0`}>Start</span>
       </div>
       {err && <div className="px-1.5 py-[1px] text-[11px] leading-[15px] text-[#C1440E]">{err}</div>}
@@ -73,10 +72,9 @@ function AiControl() {
       {(rows || []).map((r, i) => (
         <div key={r.id} className={`grid text-[11px] leading-[15px] text-neutral-900 ${i < rows.length - 1 ? "border-b border-black" : ""}`} style={{ gridTemplateColumns: cols }}>
           <div className={`${cell} font-semibold`}>{r.name}</div>
-          <div className={cell}>{r.what}</div>
           <div className={cell}>{r.where}</div>
           <ul className="list-disc border-r border-black py-[1px] pl-5 pr-1.5 [overflow-wrap:anywhere]">
-            {bullets(r.prompt).map((x, k) => <li key={k}>{x}</li>)}
+            {[r.what, ...bullets(r.prompt)].filter(Boolean).map((x, k) => <li key={k}>{x}</li>)}
           </ul>
           <div className="px-1.5 py-[1px]">
             <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="font-bold uppercase text-[#C1440E] underline hover:opacity-70">
