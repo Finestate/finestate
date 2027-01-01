@@ -74,7 +74,8 @@ export default async function handler(req, res) {
     // A section left with nothing in it goes.
     for (let i = groups.length - 1; i >= 0; i--) if (!groups[i].items.length) groups.splice(i, 1);
     const out = { at: Date.now(), groups, changed: (got.changes || []).length, removed: drop.size };
-    try { await set(KEY, JSON.stringify(out)); } catch {}
+    // If it cannot be kept, say so, rather than showing a date that vanishes on the next visit.
+    if (!(await set(KEY, JSON.stringify(out)))) throw new Error("The update could not be saved");
     res.status(200).json(out);
   } catch (e) {
     res.status(502).json({ error: e.message || "The refresh did not work" });
