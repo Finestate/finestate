@@ -127,7 +127,7 @@ function AiControl() {
             <AreaPick value={r.area || ""} onPick={(v) => setArea(r.id, v)} />
           </div>
           <div className="px-1.5 py-[1px]">
-            <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="text-[11px] font-bold uppercase leading-[15px] text-[#0f766e] hover:opacity-70">
+            <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="text-[11px] font-bold leading-[15px] text-[#0f766e] hover:opacity-70">
               {copied === r.id ? "Copied" : "Copy"}
             </button>
           </div>
