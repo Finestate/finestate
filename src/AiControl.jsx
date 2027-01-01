@@ -118,7 +118,7 @@ function AiControl() {
             {/* The short steps show here; COPY still hands Claude the full prompt. */}
             {(r.steps?.length ? r.steps : [r.what, ...bullets(r.prompt)]).filter(Boolean).map((x, k) => <li key={k}>{/[.!?:]$/.test(x) ? x : `${x}.`}</li>)}
           </ul>
-          <div className={cell}>
+          <div className={`${cell} pt-[4px]`}>
             <AreaPick value={r.area || ""} onPick={(v) => setArea(r.id, v)} />
           </div>
           <div className="px-1.5 py-[1px]">
