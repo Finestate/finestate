@@ -77,7 +77,7 @@ function AiControl() {
             {[r.what, ...bullets(r.prompt)].filter(Boolean).map((x, k) => <li key={k}>{x}</li>)}
           </ul>
           <div className="px-1.5 py-[1px]">
-            <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="font-bold uppercase text-[#C1440E] underline hover:opacity-70">
+            <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="font-bold uppercase text-[#0f766e] hover:opacity-70">
               {copied === r.id ? "Copied" : "Copy"}
             </button>
           </div>
