@@ -7,12 +7,13 @@ import AiUpdates from "./AiUpdates.jsx";
 // so they live in one place instead of being retyped. Kept in Supabase, never in this
 // public repo, since the prompts name private folders and clients.
 const DOC_ID = "ai_prompts";
+const AREAS = ["Personal", "Says Media", "Servefast", "Silx"];
 const BAR_BG = "#F2C46D";
 const SUB_BG = "#FFE4B3"; // the second row, same band colour as AI updates
 const head = "flex items-center border-r border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900";
 const cell = "border-r border-black px-1.5 py-[1px]";
 // Name and where it runs side by side, then the details (what it does, then the prompt as bullets), then Start.
-const cols = "minmax(0,1fr) minmax(0,1fr) minmax(0,4fr) 48px";
+const cols = "minmax(0,1fr) minmax(0,1fr) minmax(0,4fr) 100px 48px";
 
 // Admin > AI guides: two tabs, AI updates first, then AI control. The open tab is remembered.
 const TABS = [["updates", "AI updates"], ["control", "AI control"]];
@@ -44,6 +45,13 @@ function AiControl() {
   const [copied, setCopied] = useState(null);
   // Nothing here runs by itself. COPY puts the whole workflow on the clipboard, to paste into
   // Claude Code when the month is ready; Claude then confirms and waits for the go.
+  // The one thing filled in here: which part of life the workflow belongs to. Saved straight away.
+  const setArea = (id, area) => {
+    const next = rows.map((x) => (x.id === id ? { ...x, area } : x));
+    setRows(next);
+    supabase.from("admin_docs").upsert({ id: DOC_ID, data: { rows: next }, updated_at: new Date().toISOString() })
+      .then(({ error }) => setErr(error ? error.message : ""));
+  };
   const copy = (r) => {
     const text = `${r.name}\n\n${[r.what, ...bullets(r.prompt)].filter(Boolean).map((x) => `- ${x}`).join("\n")}\n\nDo not start yet. First give me a full summary of what you will do, step by step, with the exact folder and files it will touch, then wait for me to say go.`;
     navigator.clipboard.writeText(text).then(() => { setCopied(r.id); setTimeout(() => setCopied(null), 1500); });
@@ -63,6 +71,7 @@ function AiControl() {
         <span className={head}>Name</span>
         <span className={head}>Where it runs</span>
         <span className={head}>Details</span>
+        <span className={head}>Area</span>
         <span className={`${head} border-r-0`}>Start</span>
       </div>
       {err && <div className="px-1.5 py-[1px] text-[11px] leading-[15px] text-[#C1440E]">{err}</div>}
@@ -78,6 +87,12 @@ function AiControl() {
             {/* The short steps show here; COPY still hands Claude the full prompt. */}
             {(r.steps?.length ? r.steps : [r.what, ...bullets(r.prompt)]).filter(Boolean).map((x, k) => <li key={k}>{/[.!?:]$/.test(x) ? x : `${x}.`}</li>)}
           </ul>
+          <div className={cell}>
+            <select value={r.area || ""} onChange={(e) => setArea(r.id, e.target.value)} className="w-full bg-transparent text-[11px] leading-[15px] text-neutral-900 outline-none">
+              <option value="">Select</option>
+              {AREAS.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </div>
           <div className="flex justify-center py-[3px]">
             <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="flex text-[#0f766e] hover:opacity-70">
               {copied === r.id ? <Check size={12} strokeWidth={3} /> : <Copy size={12} strokeWidth={2.5} />}
