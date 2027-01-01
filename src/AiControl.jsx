@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Copy } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import AiUpdates from "./AiUpdates.jsx";
 
@@ -35,6 +35,35 @@ export default function AiGuides() {
           <AiControl />
         </>)}
       </div>
+    </div>
+  );
+}
+
+// A small framed dropdown: the box shows the choice, a click opens a tight list under it.
+function AreaPick({ value, onPick }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const shut = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", shut);
+    return () => document.removeEventListener("mousedown", shut);
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen(!open)} className="flex h-[15px] w-full items-center justify-between border border-black bg-white px-1 text-[11px] leading-[13px] text-neutral-900">
+        <span className="truncate">{value || "Select"}</span>
+        <ChevronDown size={10} strokeWidth={2.5} className="shrink-0" />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-[14px] z-20 border border-black bg-white">
+          {["", ...AREAS].map((x) => (
+            <button key={x || "none"} onClick={() => { onPick(x); setOpen(false); }} className={`block w-full px-1 text-left text-[11px] leading-[15px] text-neutral-900 hover:bg-[#FFE4B3] ${x === value ? "font-bold" : ""}`}>
+              {x || "Select"}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -92,10 +121,7 @@ function AiControl() {
             {(r.steps?.length ? r.steps : [r.what, ...bullets(r.prompt)]).filter(Boolean).map((x, k) => <li key={k}>{/[.!?:]$/.test(x) ? x : `${x}.`}</li>)}
           </ul>
           <div className={cell}>
-            <select value={r.area || ""} onChange={(e) => setArea(r.id, e.target.value)} className="w-full bg-transparent text-[11px] leading-[15px] text-neutral-900 outline-none">
-              <option value="">Select</option>
-              {AREAS.map((x) => <option key={x} value={x}>{x}</option>)}
-            </select>
+            <AreaPick value={r.area || ""} onPick={(v) => setArea(r.id, v)} />
           </div>
           <div className="flex justify-center py-[3px]">
             <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="flex text-[#0f766e] hover:opacity-70">
