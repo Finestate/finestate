@@ -278,6 +278,8 @@ export default function Costs({ seed, backupRun } = {}) {
   const [err, setErr] = useState("");
   const [confirm, setConfirm] = useState(null); // delete waiting on Delete or Cancel
   const [pocketMonth, setPocketMonth] = useState(pocketMonthNow);
+  const [justPaid, setJustPaid] = useState({}); // children whose payment was added a moment ago
+  const paidLock = useRef({});
   const [live, setLive] = useState(null); // today's exchange rates against the euro
   const [bank, setBank] = useState(null); // the bank connection and its last balances
   const [bankMsg, setBankMsg] = useState("");
@@ -483,11 +485,16 @@ export default function Costs({ seed, backupRun } = {}) {
   const editKid = (id, fields) => save({ ...doc, pocketKids: pocketKids.map((k) => (k.id === id ? { ...k, ...fields } : k)) });
   const editPayment = (kid, payId, fields) =>
     editKid(kid.id, { payments: kid.payments.map((x) => (x.id === payId ? { ...x, ...fields } : x)) });
-  // One press records a payment: today's date and the child's set amount.
+  // One press records a payment: today's date and the child's set amount. The line opens so
+  // the payment is seen at once, and a second press straight after is ignored.
   const payKid = (kid) => {
+    if (paidLock.current[kid.id]) return;
+    paidLock.current[kid.id] = true;
+    setJustPaid((p) => ({ ...p, [kid.id]: true }));
+    setTimeout(() => { paidLock.current[kid.id] = false; setJustPaid((p) => ({ ...p, [kid.id]: false })); }, 2000);
     const t = new Date();
     const date = `${String(t.getDate()).padStart(2, "0")} ${MONTH_CODES[t.getMonth()].toUpperCase()} ${t.getFullYear()}`;
-    editKid(kid.id, { payments: [...(kid.payments || []), { id: newId(), date, amount: num(kid.weekly).toFixed(2) }] });
+    editKid(kid.id, { open: true, payments: [...(kid.payments || []), { id: newId(), date, amount: num(kid.weekly).toFixed(2) }] });
   };
   // Only this month's payments show. Earlier ones stay saved, out of sight, and a line
   // with no readable date stays on show so it can never go missing.
@@ -886,7 +893,7 @@ export default function Costs({ seed, backupRun } = {}) {
                     title={canPay ? "Add a payment with today's date and the set amount" : "Set the weekly amount first"}
                     className={`flex items-center font-bold ${canPay ? "text-[#0f766e] hover:text-[#0c5e57]" : "cursor-not-allowed text-neutral-400"}`}
                   >
-                    Paid today
+                    {justPaid[k.id] ? "Added" : "Paid today"}
                   </button>
                   <ChevronDown size={12} className={`ml-auto shrink-0 text-neutral-900 transition-transform ${k.open ? "rotate-180" : ""}`} />
                 </span>
