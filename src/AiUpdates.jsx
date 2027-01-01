@@ -12,7 +12,7 @@ const RED = "#C1440E";
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const dayOf = (t) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
 
-const cols = "207px minmax(0,1fr)";
+const cols = "207px minmax(0,1fr) minmax(0,1fr)";
 const cell = "border-r border-black px-1.5 py-[1px] text-[11px] leading-[15px]";
 const head = "border-b border-r border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900";
 
@@ -43,7 +43,8 @@ export default function AiUpdates({ barBg }) {
           <div className="border-b border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900" style={{ backgroundColor: SECTION }}>{g.name}</div>
           <div className="grid" style={{ gridTemplateColumns: cols, backgroundColor: COLUMNS }}>
             <span className={head}>Feature</span>
-            <span className={head + " border-r-0"}>Details</span>
+            <span className={head}>Details</span>
+            <span className={head + " border-r-0"}>Videos</span>
           </div>
           {g.items.map((x, xi) => {
             const on = pick === x.id;
@@ -55,13 +56,12 @@ export default function AiUpdates({ barBg }) {
                 style={{ gridTemplateColumns: cols, backgroundColor: on ? PINK : "#fff", color: on ? RED : "#171717" }}
               >
                 <span className={cell + " font-semibold"}>{x.head}</span>
+                <span className={cell}>{x.text}</span>
+                {/* Anthropic's own clips on it, one per line. */}
                 <span className={cell + " border-r-0"}>
-                  {x.text}
-                  {x.vids && (
-                    <> Anthropic's own clips on this: {x.vids.map(([t, v], i) => (
-                      <Fragment key={v}>{i ? " and " : ""}<a href={"https://www.youtube.com/watch?v=" + v} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="underline hover:opacity-70">{t}</a></Fragment>
-                    ))}.</>
-                  )}
+                  {(x.vids || []).map(([t, v]) => (
+                    <a key={v} href={"https://www.youtube.com/watch?v=" + v} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="block truncate underline hover:opacity-70">{t}</a>
+                  ))}
                 </span>
               </div>
             );

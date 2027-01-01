@@ -6,7 +6,7 @@ import { GROUPS } from "./_ai-updates.js";
 // POST: Claude searches the latest Claude releases and sends back only what needs to
 // change; that is merged in and kept. Small answer, so it fits the one-minute limit.
 
-const KEY = "fs:aiupd:v1";
+const KEY = "fs:aiupd:v2";
 
 const PROMPT = `You keep a reference table of Claude features current for a non-technical
 business owner. You get the table as JSON: groups, each with items {id, head, text, vids}.
@@ -18,7 +18,7 @@ Send back only the changes, as JSON:
 {"changes":[{"id":"existing id, or a new short id","group":"exact group name","head":"...","text":"..."}],
  "remove":["ids of features that no longer exist"]}
 
-Rules: keep the same plain, short style as the table (a few sentences, no hype). Keep
+Rules: "text" is super short, about ten words, plain, no hype. Keep
 existing ids when updating. Put a new feature in the group it fits. Only if Anthropic has
 launched something big that fits none of the groups, give it a new group name; that
 starts a new section, so do this rarely. If nothing needs to
