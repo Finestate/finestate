@@ -38,20 +38,20 @@ export default function AiUpdates({ barBg }) {
       </div>
       {busy && <div className="border-b border-black px-1.5 py-[1px] text-[11px] leading-[15px] text-neutral-900">Checking the latest Claude releases, this takes up to a minute…</div>}
       {err && <div className="border-b border-black px-1.5 py-[1px] text-[11px] leading-[15px] text-[#C1440E]">{err}</div>}
-      {d.groups.map((g) => (
+      {d.groups.map((g, gi) => (
         <Fragment key={g.name}>
           <div className="border-b border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900" style={{ backgroundColor: SECTION }}>{g.name}</div>
           <div className="grid" style={{ gridTemplateColumns: cols, backgroundColor: COLUMNS }}>
             <span className={head}>Feature</span>
             <span className={head + " border-r-0"}>Details</span>
           </div>
-          {g.items.map((x) => {
+          {g.items.map((x, xi) => {
             const on = pick === x.id;
             return (
               <div
                 key={x.id}
                 onClick={() => setPick(on ? null : x.id)}
-                className="grid cursor-pointer border-b border-black"
+                className={`grid cursor-pointer ${gi === d.groups.length - 1 && xi === g.items.length - 1 ? "" : "border-b border-black"}`}
                 style={{ gridTemplateColumns: cols, backgroundColor: on ? PINK : "#fff", color: on ? RED : "#171717" }}
               >
                 <span className={cell + " font-semibold"}>{x.head}</span>
