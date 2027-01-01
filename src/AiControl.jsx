@@ -13,7 +13,7 @@ const SUB_BG = "#FFE4B3"; // the second row, same band colour as AI updates
 const head = "flex items-center border-r border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900";
 const cell = "border-r border-black px-1.5 py-[1px]";
 // Name and where it runs side by side, then the details (what it does, then the prompt as bullets), then Start.
-const cols = "minmax(0,1fr) minmax(0,1fr) minmax(0,4fr) 100px 48px";
+const cols = "minmax(0,1fr) minmax(0,1fr) minmax(0,4fr) 100px 100px";
 
 // Admin > AI guides: two tabs, AI updates first, then AI control. The open tab is remembered.
 const TABS = [["updates", "AI updates"], ["control", "AI control"]];
@@ -100,7 +100,7 @@ function AiControl() {
         <span className={head}>Name</span>
         <span className={head}>Where it runs</span>
         <span className={head}>Details</span>
-        <span className={head}>Area</span>
+        <span className={head}>Supporting</span>
         <span className={`${head} border-r-0`}>Start</span>
       </div>
       {err && <div className="px-1.5 py-[1px] text-[11px] leading-[15px] text-[#C1440E]">{err}</div>}
