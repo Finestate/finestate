@@ -19,7 +19,9 @@ Send back only the changes, as JSON:
  "remove":["ids of features that no longer exist"]}
 
 Rules: keep the same plain, short style as the table (a few sentences, no hype). Keep
-existing ids when updating. Put a new feature in the group it fits. If nothing needs to
+existing ids when updating. Put a new feature in the group it fits. Only if Anthropic has
+launched something big that fits none of the groups, give it a new group name; that
+starts a new section, so do this rarely. If nothing needs to
 change, send {"changes":[],"remove":[]}. JSON only.`;
 
 const lastJson = (t) => { const m = String(t).match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch { return null; } };
@@ -54,19 +56,23 @@ export default async function handler(req, res) {
     const got = lastJson(msg.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
     if (!got) throw new Error("Claude did not send back an answer");
     const drop = new Set(Array.isArray(got.remove) ? got.remove : []);
-    const groups = now.groups.map((g) => ({ ...g, items: g.items.filter((x) => !drop.has(x.id)) }));
+    const groups = now.groups.map((g) => ({ ...g, items: g.items.filter((x) => !drop.has(x.id)).map((x) => ({ ...x })) }));
     const today = new Date().toISOString().slice(0, 10);
     for (const c of Array.isArray(got.changes) ? got.changes : []) {
       if (!c?.head || !c?.text) continue;
       let hit = false;
       for (const g of groups) for (const x of g.items) if (x.id === c.id) { x.head = c.head; x.text = c.text; x.updated = today; hit = true; }
       if (!hit) {
-        const g = groups.find((y) => y.name === c.group) || groups[0];
+        // A group name not in the table starts a new section, at the end.
+        let g = groups.find((y) => y.name === c.group);
+        if (!g) { g = { name: String(c.group || "Other").trim() || "Other", items: [] }; groups.push(g); }
         g.items.push({ id: c.id || c.head.toLowerCase().replace(/[^a-z0-9]+/g, "-"), head: c.head, text: c.text, updated: today });
       }
     }
     // Alphabetical inside each group, as the table always is.
     for (const g of groups) g.items.sort((a, b) => a.head.localeCompare(b.head));
+    // A section left with nothing in it goes.
+    for (let i = groups.length - 1; i >= 0; i--) if (!groups[i].items.length) groups.splice(i, 1);
     const out = { at: Date.now(), groups, changed: (got.changes || []).length, removed: drop.size };
     try { await set(KEY, JSON.stringify(out)); } catch {}
     res.status(200).json(out);
