@@ -76,7 +76,7 @@ function AiControl() {
           <div className={cell}>{r.where}</div>
           <ul className="list-disc border-r border-black py-[1px] pl-5 pr-1.5 [overflow-wrap:anywhere]">
             {/* The short steps show here; COPY still hands Claude the full prompt. */}
-            {(r.steps?.length ? r.steps : [r.what, ...bullets(r.prompt)]).filter(Boolean).map((x, k) => <li key={k}>{x}</li>)}
+            {(r.steps?.length ? r.steps : [r.what, ...bullets(r.prompt)]).filter(Boolean).map((x, k) => <li key={k}>{/[.!?:]$/.test(x) ? x : `${x}.`}</li>)}
           </ul>
           <div className="flex justify-center py-[3px]">
             <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="flex text-[#0f766e] hover:opacity-70">
