@@ -28,6 +28,7 @@ import Vault, { preloadVault } from "./Vault.jsx";
 import LegalDocuments from "./LegalDocuments.jsx";
 import Costs from "./Costs.jsx";
 import Bookmarks from "./Bookmarks.jsx";
+import AiControl from "./AiControl.jsx";
 import Assets from "./Assets.jsx";
 import Calculations from "./Calculations.jsx";
 import HW from "./HW.jsx";
@@ -369,6 +370,7 @@ export default function App() {
           <ErrorBoundary routeKey={route}>
             {route === "admin/planning" && <Planning />}
             {route === "bookmarks" && <Bookmarks />}
+            {route === "admin/ai-control" && isAdmin && <AiControl />}
             {route === "assets/snapshot" && <Assets />}
             {/* Estate: empty for now. */}
             {route === "assets/estate" && <div />}
