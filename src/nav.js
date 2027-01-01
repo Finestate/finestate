@@ -19,7 +19,7 @@ export const NAV = [
     icon: Shield,
     children: [
       // The user's own prompts for Claude, ready to copy.
-      { id: "admin/ai-control", name: "AI control", icon: Bot },
+      { id: "admin/ai-control", name: "AI prompts", icon: Bot },
       // Links that used to live in Chrome; each opens in a new tab.
       { id: "bookmarks", name: "Bookmarks", icon: Bookmark },
       { id: "admin/legal-documents", name: "Legal documents", icon: FileText },

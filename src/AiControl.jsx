@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 
-// Admin > AI control: every prompt, skill and automation used with Claude, one row each,
+// Admin > AI prompts: every prompt, skill and automation used with Claude, one row each,
 // so they live in one place instead of being retyped. Kept in Supabase, never in this
 // public repo, since the prompts name private folders and clients.
 const DOC_ID = "ai_prompts";
@@ -53,7 +53,7 @@ export default function AiControl() {
     <div className="w-full">
       <div className="w-full border border-black bg-white">
         <div className="flex items-center border-b border-black px-1.5 py-[1px]" style={{ backgroundColor: BAR_BG }}>
-          <span className="text-[11px] font-bold uppercase leading-[15px] text-neutral-900">AI control</span>
+          <span className="text-[11px] font-bold uppercase leading-[15px] text-neutral-900">AI prompts</span>
         </div>
         <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: SUB_BG }}>
           <span className={head}>Name</span>
