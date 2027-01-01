@@ -7,7 +7,7 @@ import AiUpdates from "./AiUpdates.jsx";
 // so they live in one place instead of being retyped. Kept in Supabase, never in this
 // public repo, since the prompts name private folders and clients.
 const DOC_ID = "ai_prompts";
-const AREAS = ["Personal", "Says Media", "Servefast", "Silx"];
+const AREAS = ["Personal", "Silx", "Says Media", "Servefast"];
 const BAR_BG = "#F2C46D";
 const SUB_BG = "#FFE4B3"; // the second row, same band colour as AI updates
 const head = "flex items-center border-r border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900";
