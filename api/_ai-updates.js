@@ -57,6 +57,12 @@ export const GROUPS = [
         vids: [["Introducing Cowork: Claude Code for the rest of your work", "UAmKyyZ-b9E"]],
       },
       {
+        id: "agentsdk",
+        head: "Agent SDK",
+        updated: "2027-01-01",
+        text: "Build your own Claude agent in code, same engine as Claude Code.",
+      },
+      {
         id: "workspace",
         head: "Google Workspace",
         updated: "2026-12-22",
@@ -69,10 +75,28 @@ export const GROUPS = [
         text: "Claude works in Outlook, OneDrive, Word, Excel, Teams.",
       },
       {
+        id: "managed",
+        head: "Managed Agents",
+        updated: "2027-01-01",
+        text: "Anthropic runs a whole agent for you, on a schedule or on demand.",
+      },
+      {
         id: "api",
         head: "The API",
         updated: "2026-12-22",
         text: "Claude called by the site itself, billed per use.",
+      },
+      {
+        id: "projects",
+        head: "Projects",
+        updated: "2027-01-01",
+        text: "A workspace in the chat with its own files and instructions.",
+      },
+      {
+        id: "research",
+        head: "Research",
+        updated: "2027-01-01",
+        text: "Claude searches widely and writes a sourced report.",
       },
       {
         id: "marketplace",

@@ -46,7 +46,7 @@ export default function AiUpdates({ barBg }) {
             <span className={head}>Details</span>
             <span className={head + " border-r-0"}>Videos</span>
           </div>
-          {g.items.map((x, xi) => {
+          {[...g.items].sort((a, b) => a.head.localeCompare(b.head)).map((x, xi) => {
             const on = pick === x.id;
             return (
               <div

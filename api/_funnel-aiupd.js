@@ -6,7 +6,7 @@ import { GROUPS } from "./_ai-updates.js";
 // POST: Claude searches the latest Claude releases and sends back only what needs to
 // change; that is merged in and kept. Small answer, so it fits the one-minute limit.
 
-const KEY = "fs:aiupd:v2";
+const KEY = "fs:aiupd:v3";
 
 const PROMPT = `You keep a reference table of Claude features current for a non-technical
 business owner. You get the table as JSON: groups, each with items {id, head, text, vids}.
