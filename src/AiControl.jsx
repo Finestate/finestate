@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import AiUpdates from "./AiUpdates.jsx";
 
@@ -11,7 +12,7 @@ const SUB_BG = "#FFE4B3"; // the second row, same band colour as AI updates
 const head = "flex items-center border-r border-black px-1.5 py-[1px] text-[11px] font-bold uppercase leading-[15px] text-neutral-900";
 const cell = "border-r border-black px-1.5 py-[1px]";
 // Name and where it runs side by side, then the details (what it does, then the prompt as bullets), then Start.
-const cols = "minmax(0,1fr) minmax(0,1fr) minmax(0,4fr) 90px";
+const cols = "minmax(0,1fr) minmax(0,1fr) minmax(0,4fr) 48px";
 
 // Admin > AI guides: two tabs, AI updates first, then AI control. The open tab is remembered.
 const TABS = [["updates", "AI updates"], ["control", "AI control"]];
@@ -76,9 +77,9 @@ function AiControl() {
           <ul className="list-disc border-r border-black py-[1px] pl-5 pr-1.5 [overflow-wrap:anywhere]">
             {[r.what, ...bullets(r.prompt)].filter(Boolean).map((x, k) => <li key={k}>{x}</li>)}
           </ul>
-          <div className="px-1.5 py-[1px]">
-            <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="font-bold uppercase text-[#0f766e] hover:opacity-70">
-              {copied === r.id ? "Copied" : "Copy"}
+          <div className="flex justify-center py-[3px]">
+            <button onClick={() => copy(r)} title="Copy this to paste into Claude when you are ready" className="flex text-[#0f766e] hover:opacity-70">
+              {copied === r.id ? <Check size={12} strokeWidth={3} /> : <Copy size={12} strokeWidth={2.5} />}
             </button>
           </div>
         </div>
