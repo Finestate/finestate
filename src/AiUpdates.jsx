@@ -32,11 +32,11 @@ export default function AiUpdates({ barBg }) {
     <div className="w-full">
       <div className="flex items-center gap-1.5 border-b border-black px-1.5 py-[1px]" style={{ backgroundColor: barBg }}>
         <span className="text-[11px] font-bold uppercase leading-[15px] text-neutral-900">AI updates{d.at ? ` (${dayOf(d.at)})` : ""}</span>
-        <button onClick={refresh} disabled={busy} title="Check the latest Claude releases and update the table" className="ml-auto text-[#C1440E] hover:opacity-70">
+        {busy && <span className="ml-auto text-[11px] font-bold uppercase leading-[15px] text-neutral-900">Checking, please wait</span>}
+        <button onClick={refresh} disabled={busy} title="Check the latest Claude releases and update the table" className={`${busy ? "" : "ml-auto"} text-[#C1440E] hover:opacity-70`}>
           <RotateCw size={11} strokeWidth={2.5} className={busy ? "animate-spin" : ""} />
         </button>
       </div>
-      {busy && <div className="border-b border-black px-1.5 py-[1px] text-[11px] leading-[15px] text-neutral-900">Checking the latest Claude releases, this takes up to a minute…</div>}
       {err && <div className="border-b border-black px-1.5 py-[1px] text-[11px] leading-[15px] text-[#C1440E]">{err}</div>}
       {d.groups.map((g, gi) => (
         <Fragment key={g.name}>
