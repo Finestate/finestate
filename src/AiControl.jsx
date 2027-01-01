@@ -98,7 +98,7 @@ function AiControl() {
     <div className="w-full">
       <div className="grid border-b border-black" style={{ gridTemplateColumns: cols, backgroundColor: SUB_BG }}>
         <span className={head}>Name</span>
-        <span className={head}>Details</span>
+        <span className={head}>Details+mechanics</span>
         <span className={head}>Supporting</span>
         <span className={`${head} border-r-0`}>Start</span>
       </div>
