@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { supabase } from "./lib/supabaseClient.js";
 import AiUpdates from "./AiUpdates.jsx";
+import SitePrios from "./SitePrios.jsx";
 
 // Admin > AI guides > AI control: every prompt, skill and automation used with Claude, one row each,
 // so they live in one place instead of being retyped. Kept in Supabase, never in this
@@ -20,8 +21,8 @@ const cell = "border-r border-black px-1.5 py-[1px]";
 // Name and where it runs side by side, then the details (what it does, then the prompt as bullets), then Start.
 const cols = "minmax(0,1fr) minmax(0,5fr) 84px 84px";
 
-// Admin > AI guides: two tabs, AI updates first, then AI control. The open tab is remembered.
-const TABS = [["updates", "AI updates"], ["control", "AI control"]];
+// Admin > AI guides: three tabs, AI updates, AI control, Site building prios. The open tab is remembered.
+const TABS = [["updates", "AI updates"], ["control", "AI control"], ["prios", "Site building prios"]];
 export default function AiGuides() {
   const [tab, setTabRaw] = useState(() => { try { return localStorage.getItem("finestate.aiguides.tab") || "updates"; } catch { return "updates"; } });
   const setTab = (t) => { setTabRaw(t); try { localStorage.setItem("finestate.aiguides.tab", t); } catch {} };
@@ -33,7 +34,7 @@ export default function AiGuides() {
         ))}
       </div>
       <div className="w-full border border-black bg-white">
-        {tab === "updates" ? <AiUpdates barBg={BAR_BG} /> : (<>
+        {tab === "updates" ? <AiUpdates barBg={BAR_BG} /> : tab === "prios" ? <SitePrios barBg={BAR_BG} /> : (<>
           <div className="flex items-center border-b border-black px-1.5 py-[1px]" style={{ backgroundColor: BAR_BG }}>
             <span className="text-[11px] font-bold uppercase leading-[15px] text-neutral-900">AI control</span>
           </div>
